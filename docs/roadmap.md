@@ -1,0 +1,33 @@
+# FinanceAI development roadmap
+
+## Phase 1 / Week 1 / Days 1-5: Foundation and financial core
+
+| Day | Work and acceptance |
+| --- | --- |
+| 1 | Initialize the Next.js and FastAPI monorepo, environment templates, lint/typecheck configuration and initial CI. The repository scaffold includes a landing page and liveness route. Supabase provisioning and runtime verification are pending. |
+| 2 | Add Supabase Auth, user profiles, onboarding, organizations and membership dependencies. Reject invalid tokens. |
+| 3 | Add category and transaction migrations, CRUD and tests. Verify exact arithmetic and tenant isolation. |
+| 4 | Build dashboard analytics, date filters and category/trend charts. Reconcile against seeded records. |
+| 5 | Add transaction forms, search, pagination, CSV export and monthly budgets with thresholds. Demo a signed-in workspace and accurate dashboard. |
+
+## Phase 2 / Week 2 / Days 6-10: Finance workflows and access
+
+| Day | Work and acceptance |
+| --- | --- |
+| 6 | Build invoices, line-item validation, and the draft-to-issued flow. |
+| 7 | Add partial/full payments and voids. Record linked income atomically and test concurrency. |
+| 8 | Add private receipt upload, listing and preview, plus a PostgreSQL jobs table, worker and retries. |
+| 9 | Add report snapshots, deterministic CSV and metrics UI. Refine budgets and invoices. |
+| 10 | Add invitation links, role guards and audit events. Run cross-tenant tests and demo the core finance app. |
+
+## Phase 3 / Week 3 / Days 11-15: OpenRouter, verification and release
+
+| Day | Work and acceptance |
+| --- | --- |
+| 11 | Add the OpenRouter wrapper, model checks, consent, quotas, usage tracking and provider mocks. |
+| 12 | Add assistant chat and history, bounded tool calls, verified aggregates and evidence. |
+| 13 | Add expense analysis, category suggestions and the budget advisor. Cover refusals and injected instructions in tests. |
+| 14 | Add vision-based receipt extraction, human review and approval, and report narrative jobs with retries and manual fallbacks. |
+| 15 | Complete end-to-end tests, security review, CI and deployment. Publish a seeded demo and record the walkthrough. |
+
+Protect tenant isolation, precise money arithmetic, receipt confirmation and grounded answers throughout the MVP.

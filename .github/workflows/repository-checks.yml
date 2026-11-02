@@ -1,0 +1,37 @@
+name: Repository checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scaffold:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate checked-in source and project configuration
+        run: |
+          python3 - <<'PY'
+          import ast
+          import json
+          import tomllib
+          from pathlib import Path
+
+          frontend = json.loads(Path("frontend/package.json").read_text())
+          json.loads(Path("frontend/tsconfig.json").read_text())
+          assert {"build", "lint", "typecheck"} <= frontend["scripts"].keys()
+          backend = tomllib.loads(Path("backend/pyproject.toml").read_text())
+          assert backend["project"]["name"] == "financeai-api"
+          for path in Path("backend/app").rglob("*.py"):
+              ast.parse(path.read_text(), filename=str(path))
+          for path in ("frontend/.env.example", "backend/.env.example", "docs/roadmap.md"):
+              assert Path(path).is_file(), path
+          PY
+          node --check frontend/eslint.config.mjs
+          node --check frontend/postcss.config.mjs
