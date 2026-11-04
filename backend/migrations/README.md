@@ -1,3 +1,3 @@
 # Migrations
 
-Alembic migrations begin with the identity and tenancy schema. Hosted Supabase provides PostgreSQL and Auth. Use separate migration and restricted runtime credentials for the `finance` schema.
+Alembic uses `MIGRATION_DATABASE_URL` and the migrations in `versions/`. The first revision adds identities, organizations, memberships and starter category storage in the private `finance` schema. See [hosted configuration](../../docs/supabase.md) for the required restricted database role and credentials.

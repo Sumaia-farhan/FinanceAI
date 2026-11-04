@@ -28,9 +28,9 @@ jobs:
           assert {"build", "lint", "typecheck"} <= frontend["scripts"].keys()
           backend = tomllib.loads(Path("backend/pyproject.toml").read_text())
           assert backend["project"]["name"] == "financeai-api"
-          for path in Path("backend/app").rglob("*.py"):
+          for path in Path("backend").rglob("*.py"):
               ast.parse(path.read_text(), filename=str(path))
-          for path in ("frontend/.env.example", "backend/.env.example", "docs/roadmap.md"):
+          for path in ("frontend/.env.example", "backend/.env.example", "docs/roadmap.md", "docs/supabase.md"):
               assert Path(path).is_file(), path
           PY
           node --check frontend/eslint.config.mjs

@@ -4,8 +4,8 @@
 
 | Day | Work and acceptance |
 | --- | --- |
-| 1 | Initialize the Next.js and FastAPI monorepo, environment templates, lint/typecheck configuration and initial CI. The repository scaffold includes a landing page and liveness route. Supabase provisioning and runtime verification are pending. |
-| 2 | Add Supabase Auth, user profiles, onboarding, organizations and membership dependencies. Reject invalid tokens. |
+| 1 | Initialize the Next.js and FastAPI monorepo, environment templates, lint/typecheck configuration and initial CI. The repository scaffold includes a landing page and liveness route. Local package installation was skipped. |
+| 2 | Supabase Auth, profiles, onboarding and workspace membership checks are implemented in the repository. Hosted Supabase provisioning, migration and runtime acceptance are pending. |
 | 3 | Add category and transaction migrations, CRUD and tests. Verify exact arithmetic and tenant isolation. |
 | 4 | Build dashboard analytics, date filters and category/trend charts. Reconcile against seeded records. |
 | 5 | Add transaction forms, search, pagination, CSV export and monthly budgets with thresholds. Demo a signed-in workspace and accurate dashboard. |

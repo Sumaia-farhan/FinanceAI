@@ -1,12 +1,23 @@
 [project]
 name = "financeai-api"
-version = "0.1.0"
+version = "0.2.0"
 description = "FinanceAI REST API"
 requires-python = ">=3.12"
-dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.34,<1", "pydantic-settings>=2.8,<3"]
+dependencies = [
+    "alembic>=1.15,<2",
+    "babel>=2.17,<3",
+    "fastapi>=0.115,<1",
+    "httpx>=0.28,<1",
+    "psycopg[binary]>=3.2,<4",
+    "pydantic-settings>=2.8,<3",
+    "PyJWT>=2.10,<3",
+    "SQLAlchemy>=2.0.38,<3",
+    "tzdata>=2025.1",
+    "uvicorn>=0.34,<1",
+]
 
 [project.optional-dependencies]
-dev = ["ruff>=0.11,<1", "pytest>=8,<10", "httpx>=0.28,<1"]
+dev = ["ruff>=0.11,<1", "pytest>=8,<10"]
 
 [tool.ruff]
 target-version = "py312"

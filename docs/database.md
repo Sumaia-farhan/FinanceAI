@@ -1,7 +1,7 @@
 # Database design
 
-PostgreSQL uses a separate `finance` schema and restricted runtime grants. Alembic will manage migrations with separate credentials. Supabase Auth owns user identities. The first migration will introduce profiles, organizations, and memberships.
+The first Alembic migration creates the private `finance` schema with profiles, organizations, memberships and categories. Supabase Auth owns user identities. Each user has a single profile backed by their Auth UUID. Memberships are unique per organization and user. Workspace creation commits the organization, its owner membership, and initial categories together.
 
-Tenant-owned records carry `org_id`. Use composite foreign keys for tenant-owned relationships and recheck membership for worker jobs. Store money as `numeric(18,2)` and serialize it as decimal strings. Persist posted invoice payments and linked income together. Use unique source and idempotency keys for receipt approvals and other repeatable writes.
+The migration requires a pre-created `financeai_app` runtime role and grants only the table access required for Day 2. Keep `finance` outside Supabase's exposed API schemas. See [Supabase setup](supabase.md) for runtime and migration credentials.
 
-Planned domains are identities and memberships, categories and transactions, budgets, invoices and payments, receipts, report snapshots, jobs, AI history and usage, and audit events.
+Tenant-owned records carry `org_id`. Use composite foreign keys for tenant-owned relationships and recheck live membership for worker jobs. Money uses `numeric(18,2)` and decimal strings in the API. Later migrations add transactions, budgets, invoices and payments, receipts, report snapshots, jobs, AI history and usage, and audit events.
