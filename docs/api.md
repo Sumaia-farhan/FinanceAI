@@ -15,3 +15,25 @@ The base path is `/api/v1`. FastAPI exposes Swagger UI at `/docs` and the schema
 Identity and organization routes require a Supabase access token in the bearer authorization header. The API verifies it against the configured project and looks up memberships in PostgreSQL. Missing or invalid credentials return 401. Workspace IDs outside the caller's membership return 404. A workspace member without the required role receives 403.
 
 Success responses for these routes wrap the result in `data` alongside a `request_id`. Create requests use an IANA timezone, an ISO currency with two decimal places, a decimal-string opening balance, and an ISO opening date. Read responses serialize money as a decimal string.
+
+## Categories and transactions
+
+These routes are relative to `/organizations/{orgId}`. Owners, members and viewers may read. Owners and members may write.
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| GET | `/categories` | List categories, with optional `type` and `include_archived`. |
+| POST | `/categories` | Create an income or expense category. |
+| GET | `/categories/{id}` | Read a category in the current workspace. |
+| PATCH | `/categories/{id}` | Rename or set `archived` to true or false. |
+| GET | `/transactions` | List transactions with pagination and filters. |
+| POST | `/transactions` | Record a manual income or expense transaction. Returns 201. |
+| GET | `/transactions/{id}` | Read a transaction in the current workspace. |
+| PATCH | `/transactions/{id}` | Edit a posted manual transaction. |
+| POST | `/transactions/{id}/void` | Void a manual transaction with a required `reason`. |
+
+Transaction amounts use decimal strings such as `"12.30"`. Positive values may have up to 16 whole digits and two fractional digits. The workspace sets the transaction currency. Transactions dated before the workspace opening date are rejected. A transaction can reference an active category of the same type within that workspace.
+
+List filters include inclusive `from` and `to` dates, `type`, `category_id`, a description or merchant search via `q`, and `status` (`posted`, `void`, or `all`). By default only posted rows appear. Use `page` and `limit` to page through results. The response includes `meta` with the page, limit, and total.
+
+Send an `Idempotency-Key` when creating a transaction that may be retried. The same user and workspace can replay the same normalized data with that key and receive the original record. Using the same key with different data returns 409.

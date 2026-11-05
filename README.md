@@ -11,3 +11,7 @@ FinanceAI is a cash-basis financial workspace for small businesses. The MVP cove
 The frontend includes email/password registration, confirmation, sign-in, recovery and sign-out. Onboarding lets a verified user complete their profile and create or select a workspace. FastAPI provisions the profile and enforces membership checks. Workspace creation saves the organization, owner membership and starter categories in a single transaction.
 
 Use the environment templates and the [Supabase configuration guide](docs/supabase.md) to connect a hosted project before running the application. The [health endpoint](docs/api.md) requires no hosted services. GitHub Actions checks the repository without installing packages. Hosted migration, browser flows, runtime tests, and builds are pending.
+
+## Day 3
+
+The backend now supports categorizing and recording transactions, browsing and editing records, and voiding manual entries. Amounts are transmitted as decimal strings and stored as exact PostgreSQL numeric values. The [API contract](docs/api.md) lists the available routes. GitHub Actions exercises the migration constraints and decimal tests using tools already on the runner. The [database guide](docs/database.md) describes the application-level integration tests.

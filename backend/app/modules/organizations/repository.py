@@ -1,15 +1,11 @@
 from uuid import UUID
 
-from sqlalchemy import insert, select, text
+from sqlalchemy import insert, select
 from sqlalchemy.orm import Session
 
+from app.modules.categories.repository import seed_categories
 from app.modules.organizations.models import Membership, Organization
 
-DEFAULT_CATEGORIES = (
-    ("Sales", "income"), ("Other income", "income"),
-    ("Office supplies", "expense"), ("Rent", "expense"),
-    ("Utilities", "expense"), ("Other expenses", "expense"),
-)
 
 
 def list_memberships(database: Session, user_id: UUID) -> list[Membership]:
@@ -37,8 +33,5 @@ def insert_workspace(database: Session, user_id: UUID, fields: dict) -> Organiza
     database.add(organization)
     database.flush()
     database.execute(insert(Membership).values(org_id=organization.id, user_id=user_id, role="owner"))
-    database.execute(
-        text("INSERT INTO finance.categories (org_id, name, type) VALUES (:org_id, :name, :type)"),
-        [{"org_id": organization.id, "name": name, "type": kind} for name, kind in DEFAULT_CATEGORIES],
-    )
+    seed_categories(database, organization.id)
     return organization

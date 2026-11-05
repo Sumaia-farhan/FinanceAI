@@ -35,3 +35,12 @@ jobs:
           PY
           node --check frontend/eslint.config.mjs
           node --check frontend/postcss.config.mjs
+      - name: Verify exact decimal handling
+        working-directory: backend
+        run: python3 -m unittest discover -s tests -p test_money.py -v
+      - name: Exercise migrations and tenant constraints in PostgreSQL
+        shell: bash
+        run: |
+          sudo systemctl start postgresql.service
+          python3 backend/tests/sql/check_finance_migrations.py |
+            sudo -u postgres psql -X -v ON_ERROR_STOP=1 postgres
