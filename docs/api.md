@@ -37,3 +37,18 @@ Transaction amounts use decimal strings such as `"12.30"`. Positive values may h
 List filters include inclusive `from` and `to` dates, `type`, `category_id`, a description or merchant search via `q`, and `status` (`posted`, `void`, or `all`). By default only posted rows appear. Use `page` and `limit` to page through results. The response includes `meta` with the page, limit, and total.
 
 Send an `Idempotency-Key` when creating a transaction that may be retried. The same user and workspace can replay the same normalized data with that key and receive the original record. Using the same key with different data returns 409.
+
+## Dashboard analytics
+
+These read endpoints are relative to `/organizations/{orgId}` and require workspace membership.
+
+| Path | Result |
+| --- | --- |
+| `/analytics/dashboard` | Summary, monthly trends and expense categories from the same database statement. |
+| `/analytics/summary` | Income, expenses, net cash flow and closing cash. |
+| `/analytics/trends` | Ordered `period_start` buckets. Pass `group=day` or `group=month`. |
+| `/analytics/categories` | Sorted category totals. Pass `type=income` or `type=expense`. |
+
+Pass inclusive ISO dates with `from` and `to` for up to 366 days. When both are omitted, the API uses the first day of the current month through today in the workspace timezone. Monthly buckets only count dates in the selected range. Months with no activity appear as zero. Archived categories remain visible in their historical totals.
+
+All amounts are decimal strings in workspace currency. Net cash flow includes posted movements during the selected period. Closing cash includes the opening balance and posted movements from opening through the end date. Closing cash before the opening date is unavailable. Invoice outstanding balance is unavailable until invoices are implemented.

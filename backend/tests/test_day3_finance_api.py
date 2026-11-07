@@ -128,3 +128,22 @@ def test_retried_create_returns_one_record(workspaces):
     assert first.json()["data"]["id"] == second.json()["data"]["id"]
     assert client.post(route, headers=headers, json={**payload, "amount": "0.20"}).status_code == 409
     assert client.get(route).json()["meta"]["total"] == 1
+
+
+def test_dashboard_date_range_and_membership(workspaces):
+    client, app, org, other, viewer = workspaces
+    assert _post_transaction(client, org, "0.10", occurred_on="2026-01-01").status_code == 201
+    assert _post_transaction(client, org, "0.20", occurred_on="2026-01-02").status_code == 201
+    assert _post_transaction(client, other, "100.00").status_code == 201
+    response = client.get(f"{org}/analytics/dashboard", params={"from": "2026-01-02", "to": "2026-01-02"})
+    assert response.status_code == 200, response.text
+    summary = response.json()["data"]["summary"]
+    assert summary["income"] == "0.20"
+    assert summary["closing_cash"] == "0.30"
+    invalid_range = client.get(
+        f"{org}/analytics/dashboard", params={"from": "2026-02-01", "to": "2026-01-01"},
+    )
+    assert invalid_range.status_code == 422
+    app.dependency_overrides[require_identity] = lambda: Identity(viewer, "viewer@example.test")
+    assert client.get(f"{org}/analytics/dashboard").status_code == 200
+    assert client.get(f"{other}/analytics/dashboard").status_code == 404

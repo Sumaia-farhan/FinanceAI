@@ -7,7 +7,7 @@
 | 1 | Initialize the Next.js and FastAPI monorepo, environment templates, lint/typecheck configuration and initial CI. The repository scaffold includes a landing page and liveness route. Local package installation was skipped. |
 | 2 | Supabase Auth, profiles, onboarding, organizations and membership checks are implemented. Hosted Supabase provisioning and auth acceptance are pending. |
 | 3 | Category and transaction APIs and migrations, exact-money tests and tenant-access tests. Verify hosted acceptance once configured. |
-| 4 | Build dashboard analytics, date filters and category/trend charts. Reconcile against seeded records. |
+| 4 | Dashboard analytics, inclusive date filters, monthly trends and expense categories implemented. GitHub Actions checks the shared analytics query against seeded PostgreSQL records. |
 | 5 | Add transaction forms, search, pagination, CSV export and monthly budgets with thresholds. Demo a signed-in workspace and accurate dashboard. |
 
 ## Phase 2 / Week 2 / Days 6-10: Finance workflows and access

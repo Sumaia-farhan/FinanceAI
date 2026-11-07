@@ -38,7 +38,7 @@ jobs:
       - name: Verify exact decimal handling
         working-directory: backend
         run: python3 -m unittest discover -s tests -p test_money.py -v
-      - name: Exercise migrations and tenant constraints in PostgreSQL
+      - name: Verify PostgreSQL migrations, tenant constraints and seeded analytics
         shell: bash
         run: |
           sudo systemctl start postgresql.service

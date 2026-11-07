@@ -15,3 +15,7 @@ Use the environment templates and the [Supabase configuration guide](docs/supaba
 ## Day 3
 
 The backend now supports categorizing and recording transactions, browsing and editing records, and voiding manual entries. Amounts are transmitted as decimal strings and stored as exact PostgreSQL numeric values. The [API contract](docs/api.md) lists the available routes. GitHub Actions exercises the migration constraints and decimal tests using tools already on the runner. The [database guide](docs/database.md) describes the application-level integration tests.
+
+## Day 4
+
+Select a workspace to open the dashboard, then choose a date range. The dashboard shows income, expenses, net cash flow, closing cash, monthly trends, and expense categories from posted records. The repository workflow runs the same analytics query against seeded PostgreSQL data, including opening cash, date boundaries, empty months, archived categories, voided entries, and another workspace's transactions.
