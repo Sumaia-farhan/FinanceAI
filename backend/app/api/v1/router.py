@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 from app.modules.analytics.router import router as analytics_router
 from app.modules.auth.router import router as profile_router
+from app.modules.budgets.router import router as budgets_router
 from app.modules.categories.router import router as categories_router
 from app.modules.organizations.router import router as organizations_router
 from app.modules.transactions.router import router as transactions_router
@@ -15,6 +16,7 @@ router.include_router(organizations_router)
 router.include_router(categories_router)
 router.include_router(transactions_router)
 router.include_router(analytics_router)
+router.include_router(budgets_router)
 
 
 class HealthResponse(BaseModel):

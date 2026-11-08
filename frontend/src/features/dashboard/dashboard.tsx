@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { thresholdLabels, type Budget } from "@/features/budgets/types";
+import { WorkspaceNav } from "@/features/workspace/nav";
 import { formatMoney } from "./format";
 import { MonthlyChart } from "./monthly-chart";
 import type { DashboardAnalytics } from "./types";
@@ -6,12 +8,13 @@ import type { DashboardAnalytics } from "./types";
 const dateInput = "mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm";
 
 export function FinanceDashboard({
-  workspaceName, path, analytics, invalidRange,
+  workspaceName, path, analytics, invalidRange, budgets,
 }: {
   workspaceName: string;
   path: string;
   analytics: DashboardAnalytics;
   invalidRange: boolean;
+  budgets: Budget[];
 }) {
   const { summary, trends, categories } = analytics;
   const metrics = [
@@ -24,14 +27,7 @@ export function FinanceDashboard({
 
   return (
     <main className="min-h-dvh bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-          <Link href="/" className="font-semibold tracking-tight">FinanceAI</Link>
-          <Link className="text-sm font-medium text-teal-800 underline-offset-4 hover:underline" href="/onboarding">
-            Switch workspace
-          </Link>
-        </div>
-      </header>
+      <WorkspaceNav base={path} current="dashboard" />
 
       <div className="mx-auto max-w-7xl space-y-6 px-5 py-8 sm:px-8 sm:py-10">
         <div>
@@ -70,6 +66,20 @@ export function FinanceDashboard({
             </div>
           ))}
         </dl>
+
+        {budgets.some((budget) => budget.threshold !== "on_track") && (
+          <section className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm">
+            <h2 className="font-semibold">Budget alerts</h2>
+            <ul className="space-y-1">
+              {budgets.filter((budget) => budget.threshold !== "on_track").map((budget) => (
+                <li key={budget.id}>
+                  {budget.category_name}: {thresholdLabels[budget.threshold]} ({budget.usage_percent}%)
+                </li>
+              ))}
+            </ul>
+            <Link className="text-teal-800 underline" href={`${path}/budgets?month=${summary.to_date.slice(0, 7)}`}>View monthly budgets</Link>
+          </section>
+        )}
 
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <MonthlyChart points={trends} currency={summary.currency} />

@@ -52,3 +52,18 @@ These read endpoints are relative to `/organizations/{orgId}` and require worksp
 Pass inclusive ISO dates with `from` and `to` for up to 366 days. When both are omitted, the API uses the first day of the current month through today in the workspace timezone. Monthly buckets only count dates in the selected range. Months with no activity appear as zero. Archived categories remain visible in their historical totals.
 
 All amounts are decimal strings in workspace currency. Net cash flow includes posted movements during the selected period. Closing cash includes the opening balance and posted movements from opening through the end date. Closing cash before the opening date is unavailable. Invoice outstanding balance is unavailable until invoices are implemented.
+
+## Transaction CSV and monthly budgets
+
+`GET /transactions/export` applies the same workspace and filters as the transaction list. It exports all matching rows regardless of pagination, up to 10,000 rows. The attachment includes exact decimal amounts, category names, and transaction status. Text that resembles spreadsheet formulas receives a protective prefix in the quoted CSV field.
+
+These budget routes are relative to `/organizations/{orgId}`. Members and owners can write. Viewers can read.
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| GET | `/budgets?month=YYYY-MM-01` | List category limits and usage for the month. Defaults to the current workspace month. |
+| POST | `/budgets` | Add a positive decimal-string limit for an active expense category and month. |
+| PATCH | `/budgets/{id}` | Edit the amount and return recalculated usage. |
+| DELETE | `/budgets/{id}` | Remove this limit. Returns 204. |
+
+Usage includes posted expenses in the budget category between the first day and the last day of the month. Responses include spent, remaining, usage percentage, and threshold. `warning` starts at 80%, and `reached` starts at 100%. The threshold compares exact amounts before formatting.

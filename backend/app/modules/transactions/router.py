@@ -2,6 +2,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Header, Query
+from fastapi.responses import Response as CsvResponse
 
 from app.api.responses import Response
 from app.database.session import Database
@@ -38,6 +39,22 @@ def create_transaction(
     return Response(data=service.create_transaction(
         database, org_id, identity.user_id, payload, idempotency_key,
     ))
+
+
+@router.get("/export", response_class=CsvResponse)
+def export_csv(
+    org_id: UUID, identity: CurrentIdentity, database: Database,
+    filters: Annotated[TransactionFilters, Query()],
+) -> CsvResponse:
+    return CsvResponse(
+        content=service.export_transactions(database, org_id, identity.user_id, filters),
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": 'attachment; filename="financeai-transactions.csv"',
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @router.get("/{tx_id}")

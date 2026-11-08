@@ -8,7 +8,7 @@
 | 2 | Supabase Auth, profiles, onboarding, organizations and membership checks are implemented. Hosted Supabase provisioning and auth acceptance are pending. |
 | 3 | Category and transaction APIs and migrations, exact-money tests and tenant-access tests. Verify hosted acceptance once configured. |
 | 4 | Dashboard analytics, inclusive date filters, monthly trends and expense categories implemented. GitHub Actions checks the shared analytics query against seeded PostgreSQL records. |
-| 5 | Add transaction forms, search, pagination, CSV export and monthly budgets with thresholds. Demo a signed-in workspace and accurate dashboard. |
+| 5 | Transaction forms, search, pagination, CSV export and monthly budgets with threshold alerts implemented. Repository checks cover CSV formatting and seeded budget spending. Signed-in browser acceptance remains pending. |
 
 ## Phase 2 / Week 2 / Days 6-10: Finance workflows and access
 

@@ -19,3 +19,7 @@ The backend now supports categorizing and recording transactions, browsing and e
 ## Day 4
 
 Select a workspace to open the dashboard, then choose a date range. The dashboard shows income, expenses, net cash flow, closing cash, monthly trends, and expense categories from posted records. The repository workflow runs the same analytics query against seeded PostgreSQL data, including opening cash, date boundaries, empty months, archived categories, voided entries, and another workspace's transactions.
+
+## Day 5
+
+Use **Transactions** to add, browse, edit, void or export workspace records. Use **Budgets** to set monthly expense-category limits and see spending at the 80% and 100% thresholds. The dashboard shows warnings for the month containing the selected end date. Hosted verification requires the latest migration and the configured Supabase environment.

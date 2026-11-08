@@ -25,6 +25,7 @@ def render_migrations() -> None:
         revision["upgrade"]()
     print(Path(__file__).with_name("finance_integrity.sql").read_text())
     render_dashboard_checks()
+    render_budget_checks()
     for revision in reversed(revisions):
         revision["downgrade"]()
     print("ROLLBACK;")
@@ -51,6 +52,19 @@ def render_dashboard_checks() -> None:
         )
         print(f"CREATE TEMP TABLE {table} AS {statement.strip()};")
     print(Path(__file__).with_name("dashboard_assertions.sql").read_text())
+
+
+def render_budget_checks() -> None:
+    sql = runpy.run_path(str(backend_dir / "app/modules/budgets/queries.py"))["BUDGET_USAGE_SQL"]
+    parameters = {
+        "org_id": "'10000000-0000-4000-8000-000000000004'",
+        "month": "'2026-04-01'",
+        "budget_id": "NULL",
+    }
+    statement = re.sub(r"(?<!:):([a-z_]+)", lambda match: parameters[match[1]], sql)
+    print(Path(__file__).with_name("budget_seed.sql").read_text())
+    print(f"CREATE TEMP TABLE budget_usage AS {statement.strip()};")
+    print(Path(__file__).with_name("budget_assertions.sql").read_text())
 
 
 if __name__ == "__main__":

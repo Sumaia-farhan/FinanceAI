@@ -10,6 +10,7 @@ from app.modules.categories.service import category_for_workspace
 from app.modules.organizations.models import Organization
 from app.modules.organizations.service import require_membership
 from app.modules.transactions import repository
+from app.modules.transactions.csv_export import render_csv, safe_text
 from app.modules.transactions.models import Transaction
 from app.modules.transactions.schemas import (
     Pagination, TransactionCreate, TransactionFilters, TransactionUpdate, TransactionView,
@@ -147,3 +148,21 @@ def _check_category(database: Session, org_id: UUID, category_id: UUID | None, k
 def _require_manual_posted(row: Transaction) -> None:
     if row.source != "manual" or row.status != "posted":
         raise HTTPException(409, "Only posted manual transactions can be changed here.")
+
+
+def export_transactions(
+    database: Session, org_id: UUID, user_id: UUID, filters: TransactionFilters,
+) -> str:
+    require_membership(database, org_id, user_id)
+    if filters.category_id is not None:
+        category_for_workspace(database, org_id, filters.category_id)
+    maximum = 10_000
+    rows = repository.export_transactions(database, org_id, filters, maximum)
+    if len(rows) > maximum:
+        raise HTTPException(422, "The export has over 10,000 records. Narrow the filters and try again.")
+    return render_csv(
+        (str(row.id), row.occurred_on.isoformat(), row.type, format_amount(row.amount),
+         row.currency, safe_text(category), safe_text(row.description), safe_text(row.merchant),
+         row.source, row.status)
+        for row, category in rows
+    )

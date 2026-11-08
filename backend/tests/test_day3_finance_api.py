@@ -147,3 +147,41 @@ def test_dashboard_date_range_and_membership(workspaces):
     app.dependency_overrides[require_identity] = lambda: Identity(viewer, "viewer@example.test")
     assert client.get(f"{org}/analytics/dashboard").status_code == 200
     assert client.get(f"{other}/analytics/dashboard").status_code == 404
+
+
+def test_csv_search_exports_all_matching_rows_within_workspace(workspaces):
+    client, _, org, other, _ = workspaces
+    assert _post_transaction(client, org, "0.10", description="Filtered sale").status_code == 201
+    assert _post_transaction(client, other, "0.20", description="Filtered sale").status_code == 201
+    assert _post_transaction(client, org, "0.30", description="Unrelated").status_code == 201
+    response = client.get(f"{org}/transactions/export", params={"q": "Filtered", "page": 2})
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/csv")
+    assert response.text.count("Filtered sale") == 1
+    assert '"0.10"' in response.text
+    assert '"0.20"' not in response.text
+
+
+def test_monthly_budget_crud_and_role_checks(workspaces):
+    client, app, org, other, viewer = workspaces
+    category = client.get(f"{org}/categories", params={"type": "expense"}).json()["data"][0]
+    payload = {"category_id": category["id"], "month": "2026-01-01", "limit_amount": "10.00"}
+    created = client.post(f"{org}/budgets", json=payload)
+    assert created.status_code == 201, created.text
+    assert client.post(f"{org}/budgets", json=payload).status_code == 409
+    assert client.post(f"{other}/budgets", json=payload).status_code == 404
+    assert client.post(f"{org}/transactions", json={
+        "type": "expense", "amount": "8.00", "occurred_on": "2026-01-02",
+        "category_id": category["id"], "description": "Seeded expense",
+    }).status_code == 201
+    row = client.get(f"{org}/budgets", params={"month": "2026-01-01"}).json()["data"][0]
+    assert (row["spent"], row["remaining"], row["threshold"]) == ("8.00", "2.00", "warning")
+    budget_path = f"{org}/budgets/{row['id']}"
+    edited = client.patch(budget_path, json={"limit_amount": "8.00"})
+    assert edited.json()["data"]["threshold"] == "reached"
+    owner_dependency = app.dependency_overrides[require_identity]
+    app.dependency_overrides[require_identity] = lambda: Identity(viewer, "viewer@example.test")
+    assert client.delete(budget_path).status_code == 403
+    app.dependency_overrides[require_identity] = owner_dependency
+    assert client.delete(budget_path).status_code == 204
+    assert client.get(f"{org}/budgets", params={"month": "2026-01-01"}).json()["data"] == []

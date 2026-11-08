@@ -4,6 +4,7 @@ from sqlalchemy import func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.modules.categories.models import Category
 from app.modules.transactions.models import Transaction
 from app.modules.transactions.schemas import TransactionFilters
 
@@ -45,9 +46,7 @@ def update_transaction(
     return database.scalars(query, execution_options={"populate_existing": True}).one()
 
 
-def list_transactions(
-    database: Session, org_id: UUID, filters: TransactionFilters,
-) -> tuple[list[Transaction], int]:
+def _conditions(org_id: UUID, filters: TransactionFilters) -> list:
     conditions = [Transaction.org_id == org_id]
     if filters.from_date is not None:
         conditions.append(Transaction.occurred_on >= filters.from_date)
@@ -64,11 +63,29 @@ def list_transactions(
             Transaction.description.icontains(filters.q, autoescape=True),
             Transaction.merchant.icontains(filters.q, autoescape=True),
         ))
-    total = database.scalar(select(func.count()).select_from(Transaction).where(*conditions))
-    query = (
-        select(Transaction).where(*conditions)
-        .order_by(Transaction.occurred_on.desc(), Transaction.created_at.desc(), Transaction.id.desc())
-        .offset((filters.page - 1) * filters.limit)
-        .limit(filters.limit)
+    return conditions
+
+
+def _ordered(query):
+    return query.order_by(
+        Transaction.occurred_on.desc(), Transaction.created_at.desc(), Transaction.id.desc(),
     )
+
+
+def list_transactions(
+    database: Session, org_id: UUID, filters: TransactionFilters,
+) -> tuple[list[Transaction], int]:
+    conditions = _conditions(org_id, filters)
+    total = database.scalar(select(func.count()).select_from(Transaction).where(*conditions))
+    query = _ordered(select(Transaction).where(*conditions))
+    query = query.offset((filters.page - 1) * filters.limit).limit(filters.limit)
     return list(database.scalars(query)), total or 0
+
+
+def export_transactions(
+    database: Session, org_id: UUID, filters: TransactionFilters, maximum: int,
+) -> list:
+    query = select(Transaction, Category.name).outerjoin(
+        Category, (Category.org_id == Transaction.org_id) & (Category.id == Transaction.category_id),
+    ).where(*_conditions(org_id, filters))
+    return list(database.execute(_ordered(query).limit(maximum + 1)))

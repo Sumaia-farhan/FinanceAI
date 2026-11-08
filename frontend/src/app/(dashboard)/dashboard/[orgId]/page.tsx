@@ -1,3 +1,4 @@
+import type { Budget } from "@/features/budgets/types";
 import { FinanceDashboard } from "@/features/dashboard/dashboard";
 import type { DashboardAnalytics } from "@/features/dashboard/types";
 import type { Workspace } from "@/features/onboarding/types";
@@ -28,13 +29,15 @@ export default async function DashboardPage({
   const suffix = valid ? `?${new URLSearchParams({ from: query.from as string, to: query.to as string })}` : "";
   const path = `/dashboard/${encodeURIComponent(orgId)}`;
   const organization = `/organizations/${encodeURIComponent(orgId)}`;
-  const [workspace, analytics] = await Promise.all([
+  const budgetMonth = valid ? `?month=${(query.to as string).slice(0, 7)}-01` : "";
+  const [workspace, analytics, budgets] = await Promise.all([
     financeApi<Workspace>(organization),
     financeApi<DashboardAnalytics>(`${organization}/analytics/dashboard${suffix}`),
+    financeApi<Budget[]>(`${organization}/budgets${budgetMonth}`),
   ]);
 
   return (
     <FinanceDashboard workspaceName={workspace.name} path={path}
-      analytics={analytics} invalidRange={hasRange && !valid} />
+      analytics={analytics} invalidRange={hasRange && !valid} budgets={budgets} />
   );
 }
