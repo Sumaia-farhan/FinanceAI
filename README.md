@@ -23,3 +23,7 @@ Select a workspace to open the dashboard, then choose a date range. The dashboar
 ## Day 5
 
 Use **Transactions** to add, browse, edit, void or export workspace records. Use **Budgets** to set monthly expense-category limits and see spending at the 80% and 100% thresholds. The dashboard shows warnings for the month containing the selected end date. Hosted verification requires the latest migration and the configured Supabase environment.
+
+## Day 6
+
+Use **Invoices** to create, review, and issue a draft. Issuing sets the date in the workspace timezone and freezes the saved customer details, due date, and line items. No money is posted to the cash ledger at issuance. The repository workflow checks exact line rounding and the PostgreSQL draft-to-issued rules.

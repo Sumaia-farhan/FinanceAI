@@ -185,3 +185,46 @@ def test_monthly_budget_crud_and_role_checks(workspaces):
     app.dependency_overrides[require_identity] = owner_dependency
     assert client.delete(budget_path).status_code == 204
     assert client.get(f"{org}/budgets", params={"month": "2026-01-01"}).json()["data"] == []
+
+
+def test_invoice_workflow_and_tenant_scope(workspaces):
+    client, app, org, other, viewer = workspaces
+    invoices = f"{org}/invoices"
+    payload = {
+        "customer_name": "Sample Business", "due_on": "2099-01-01",
+        "items": [
+            {"description": "First", "quantity": "0.005", "unit_price": "1.00"},
+            {"description": "Second", "quantity": "0.005", "unit_price": "1.00"},
+        ],
+    }
+    assert client.post(invoices, json={**payload, "items": []}).status_code == 422
+    invalid_item = {"description": "Example", "quantity": "0.0001", "unit_price": "1.00"}
+    assert client.post(invoices, json={**payload, "items": [invalid_item]}).status_code == 422
+    headers = {"Idempotency-Key": "invoice-day6"}
+    draft = client.post(invoices, json=payload, headers=headers)
+    assert draft.status_code == 201, draft.text
+    created = draft.json()["data"]
+    invoice_id = created["id"]
+    assert (created["status"], created["total"]) == ("draft", "0.02")
+    retry = client.post(invoices, json=payload, headers=headers)
+    assert retry.json()["data"]["id"] == invoice_id
+
+    path = f"{invoices}/{invoice_id}"
+    assert client.get(f"{other}/invoices/{invoice_id}").status_code == 404
+    assert client.post(f"{other}/invoices/{invoice_id}/issue").status_code == 404
+    assert client.patch(path, json={"due_on": "2000-01-01"}).status_code == 200
+    assert client.post(f"{path}/issue").status_code == 422
+    edited = client.patch(path, json={"due_on": "2099-01-01", "items": payload["items"][:1]})
+    assert edited.json()["data"]["total"] == "0.01"
+    issued = client.post(f"{path}/issue")
+    assert issued.status_code == 200, issued.text
+    snapshot = issued.json()["data"]
+    assert (snapshot["status"], snapshot["total"], snapshot["outstanding"]) == ("issued", "0.01", "0.01")
+    assert client.post(f"{path}/issue").json()["data"]["issued_on"] == snapshot["issued_on"]
+    assert client.patch(path, json={"customer_name": "Changed"}).status_code == 409
+    assert client.get(f"{org}/transactions").json()["meta"]["total"] == 0
+
+    app.dependency_overrides[require_identity] = lambda: Identity(viewer, "viewer@example.test")
+    assert client.get(path).status_code == 200
+    assert client.post(invoices, json=payload).status_code == 403
+    assert client.post(f"{path}/issue").status_code == 403

@@ -1,10 +1,11 @@
 import Link from "next/link";
 
-export function WorkspaceNav({ base, current }: { base: string; current: "dashboard" | "transactions" | "budgets" }) {
+export function WorkspaceNav({ base, current }: { base: string; current: "dashboard" | "transactions" | "budgets" | "invoices" }) {
   const links = [
     { label: "Dashboard", key: "dashboard", href: base },
     { label: "Transactions", key: "transactions", href: `${base}/transactions` },
     { label: "Budgets", key: "budgets", href: `${base}/budgets` },
+    { label: "Invoices", key: "invoices", href: `${base}/invoices` },
   ];
   return (
     <header className="border-b border-slate-200 bg-white">

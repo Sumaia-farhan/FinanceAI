@@ -14,7 +14,7 @@
 
 | Day | Work and acceptance |
 | --- | --- |
-| 6 | Build invoices, line-item validation, and the draft-to-issued flow. |
+| 6 | Invoice list and editor, exact line calculations, tenant-scoped API and guarded draft-to-issued workflow implemented. PostgreSQL CI exercises the workflow and freezing. |
 | 7 | Add partial/full payments and voids. Record linked income atomically and test concurrency. |
 | 8 | Add private receipt upload, listing and preview, plus a PostgreSQL jobs table, worker and retries. |
 | 9 | Add report snapshots, deterministic CSV and metrics UI. Refine budgets and invoices. |

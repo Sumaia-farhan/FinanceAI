@@ -41,7 +41,10 @@ jobs:
       - name: Verify CSV serialization and formula-prefix handling
         working-directory: backend
         run: python3 -m unittest discover -s tests -p test_csv_export.py -v
-      - name: Verify PostgreSQL migrations, tenant constraints, analytics and budget thresholds
+      - name: Verify invoice calculations and line validation
+        working-directory: backend
+        run: python3 -m unittest discover -s tests -p test_invoice_calculation.py -v
+      - name: Verify PostgreSQL migrations, finance analytics, budgets and invoice workflow
         shell: bash
         run: |
           sudo systemctl start postgresql.service

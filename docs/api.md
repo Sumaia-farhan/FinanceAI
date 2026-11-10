@@ -67,3 +67,17 @@ These budget routes are relative to `/organizations/{orgId}`. Members and owners
 | DELETE | `/budgets/{id}` | Remove this limit. Returns 204. |
 
 Usage includes posted expenses in the budget category between the first day and the last day of the month. Responses include spent, remaining, usage percentage, and threshold. `warning` starts at 80%, and `reached` starts at 100%. The threshold compares exact amounts before formatting.
+
+## Invoice drafts and issuance
+
+Routes are relative to `/organizations/{orgId}`. Viewers can read. Owners and members can create, edit, and issue.
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| GET | `/invoices` | List with pagination, status, overdue, customer or number search, and optional inclusive due-date bounds. |
+| POST | `/invoices` | Create a draft. Accepts `Idempotency-Key` for retries. |
+| GET | `/invoices/{id}` | Read the invoice and its ordered line items. |
+| PATCH | `/invoices/{id}` | Change draft customer details, due date, notes, or line items. Sending `items` replaces the list. |
+| POST | `/invoices/{id}/issue` | Freeze a saved draft and set the issue date using the workspace timezone. Retrying a successful issue returns the same invoice. |
+
+A draft needs a customer name, a due date, and one to 100 lines. A line contains a description, a positive quantity with up to three fractional digits, and a non-negative unit price with up to two fractional digits. Quantities and prices are strings. The API rounds each line half up to cents and sums the resulting line totals. The invoice uses the workspace currency and has no tax in this version. Issuance rejects past due dates and leaves cash flow untouched. Payment recording and invoice voiding are scheduled for Day 7.

@@ -26,6 +26,7 @@ def render_migrations() -> None:
     print(Path(__file__).with_name("finance_integrity.sql").read_text())
     render_dashboard_checks()
     render_budget_checks()
+    print(Path(__file__).with_name("invoice_workflow.sql").read_text())
     for revision in reversed(revisions):
         revision["downgrade"]()
     print("ROLLBACK;")
