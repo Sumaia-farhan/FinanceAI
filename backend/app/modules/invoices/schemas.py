@@ -8,6 +8,7 @@ from pydantic import model_validator
 from app.modules.invoices.calculation import (
     calculate_invoice_total, calculate_line_total, parse_quantity, parse_unit_price,
 )
+from app.modules.transactions.schemas import Amount
 from app.shared.money import format_amount
 
 InvoiceStatus = Literal["draft", "issued", "void"]
@@ -124,6 +125,30 @@ class ItemView(BaseModel):
     line_total: str
 
 
+class PaymentInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    amount: Amount
+    paid_on: date
+    reference: Name | None = None
+
+
+class VoidInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: Description
+
+
+class PaymentView(BaseModel):
+    id: UUID
+    transaction_id: UUID
+    paid_on: date
+    amount: str
+    reference: str | None
+    status: Literal["posted", "void"]
+
+
 class InvoiceDetail(InvoiceSummary):
     notes: str | None
     items: list[ItemView]
+    payments: list[PaymentView]

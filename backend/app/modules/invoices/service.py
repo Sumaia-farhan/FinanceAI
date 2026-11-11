@@ -6,30 +6,33 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from app.modules.invoices import repository
 from app.modules.invoices.models import Invoice, InvoiceItem
 from app.modules.invoices.schemas import (
-    DraftInput, DraftUpdate, InvoiceDetail, InvoiceFilters, InvoiceSummary, ItemView, total_for_items,
+    DraftInput, DraftUpdate, InvoiceDetail, InvoiceFilters, InvoiceSummary, ItemView, PaymentInput,
+    VoidInput, total_for_items,
 )
 from app.modules.organizations.models import Organization
 from app.modules.organizations.service import require_membership
 from app.modules.transactions.schemas import Pagination
-from app.shared.money import format_amount
+from app.shared.money import format_amount, parse_positive_amount
 
 
 def _organization_day(organization: Organization) -> date:
     return datetime.now(ZoneInfo(organization.timezone)).date()
 
 
-def _summary(invoice: Invoice, today: date) -> InvoiceSummary:
-    outstanding = invoice.total if invoice.status == "issued" else Decimal("0.00")
+def _summary(invoice: Invoice, today: date, paid: Decimal) -> InvoiceSummary:
+    outstanding = invoice.total - paid if invoice.status == "issued" else Decimal("0.00")
     return InvoiceSummary(
         id=invoice.id, invoice_no=invoice.invoice_no, customer_name=invoice.customer_name,
         customer_email=invoice.customer_email, issued_on=invoice.issued_on, due_on=invoice.due_on,
         currency=invoice.currency, status=invoice.status, total=format_amount(invoice.total),
-        paid="0.00", outstanding=format_amount(outstanding),
+        paid=format_amount(paid), outstanding=format_amount(outstanding),
         overdue=outstanding > 0 and invoice.due_on < today,
     )
 
@@ -39,8 +42,10 @@ def _detail(database: Session, org_id: UUID, invoice_id: UUID, today: date) -> I
     if result is None:
         raise HTTPException(404, "Invoice not found.")
     invoice, items = result
-    return InvoiceDetail(**_summary(invoice, today).model_dump(), notes=invoice.notes,
-                         items=[_item_view(item) for item in items])
+    payments = repository.list_payments(database, org_id, invoice_id)
+    paid = sum((Decimal(payment.amount) for payment in payments if payment.status == "posted"), Decimal("0.00"))
+    return InvoiceDetail(**_summary(invoice, today, paid).model_dump(), notes=invoice.notes,
+                         items=[_item_view(item) for item in items], payments=payments)
 
 
 def _item_view(item: InvoiceItem) -> ItemView:
@@ -64,7 +69,7 @@ def list_invoices(
     require_membership(database, org_id, user_id)
     today = _organization_day(database.get_one(Organization, org_id))
     invoices, total = repository.list_invoices(database, org_id, filters, today)
-    return [_summary(invoice, today) for invoice in invoices], Pagination(
+    return [_summary(invoice, today, paid) for invoice, paid in invoices], Pagination(
         page=filters.page, limit=filters.limit, total=total,
     )
 
@@ -148,3 +153,52 @@ def issue_draft(database: Session, org_id: UUID, user_id: UUID, invoice_id: UUID
             "status": "issued", "issued_on": today, "updated_at": datetime.now(UTC),
         })
         return _detail(database, org_id, invoice_id, today)
+
+
+def record_payment(
+    database: Session, org_id: UUID, user_id: UUID, invoice_id: UUID, payload: PaymentInput, key: str,
+) -> InvoiceDetail:
+    return _run_payment_change(
+        database, org_id, user_id, invoice_id,
+        "SELECT finance.record_invoice_payment(:org_id,:invoice_id,:user_id,:date,:amount,:reference,:key)",
+        {"date": payload.paid_on, "amount": parse_positive_amount(payload.amount),
+         "reference": payload.reference, "key": key},
+    )
+
+
+def void_payment(
+    database: Session, org_id: UUID, user_id: UUID, invoice_id: UUID, payment_id: UUID, payload: VoidInput,
+) -> InvoiceDetail:
+    return _run_payment_change(
+        database, org_id, user_id, invoice_id,
+        "SELECT finance.void_invoice_payment(:org_id,:invoice_id,:payment_id,:user_id,:reason)",
+        {"payment_id": payment_id, "reason": payload.reason},
+    )
+
+
+def void_invoice(
+    database: Session, org_id: UUID, user_id: UUID, invoice_id: UUID, payload: VoidInput,
+) -> InvoiceDetail:
+    return _run_payment_change(
+        database, org_id, user_id, invoice_id,
+        "SELECT finance.void_invoice(:org_id,:invoice_id,:user_id,:reason)", {"reason": payload.reason},
+    )
+
+
+def _run_payment_change(
+    database: Session, org_id: UUID, user_id: UUID, invoice_id: UUID,
+    statement: str, parameters: dict,
+) -> InvoiceDetail:
+    try:
+        with database.begin():
+            require_membership(database, org_id, user_id, roles=("owner", "member"))
+            today = _organization_day(database.get_one(Organization, org_id))
+            database.execute(text(statement), {
+                "org_id": org_id, "invoice_id": invoice_id, "user_id": user_id, **parameters,
+            })
+            return _detail(database, org_id, invoice_id, today)
+    except DBAPIError as error:
+        status = {"P7001": 404, "P7002": 409, "P7003": 422}.get(getattr(error.orig, "sqlstate", None))
+        if status is None:
+            raise
+        raise HTTPException(status, error.orig.diag.message_primary) from error

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { formatMoney } from "@/features/dashboard/format";
 import { InvoiceForm, IssueForm } from "@/features/invoices/forms";
+import { InvoicePayments } from "@/features/invoices/payments";
+import { workspaceDay } from "@/features/workspace/date";
 import { invoiceStatus, type InvoiceDetail } from "@/features/invoices/types";
 import type { Workspace } from "@/features/onboarding/types";
 import { WorkspaceNav } from "@/features/workspace/nav";
@@ -36,6 +38,9 @@ export default async function InvoiceDetailPage({ params, searchParams }: {
         </header>
         {query.result === "saved" && <p role="status" className="text-sm text-teal-800">Draft saved.</p>}
         {query.result === "issued" && <p role="status" className="text-sm text-teal-800">Invoice issued.</p>}
+        {query.result === "pay" && <p role="status" className="text-sm text-teal-800">Payment recorded.</p>}
+        {query.result === "void-payment" && <p role="status" className="text-sm text-teal-800">Payment voided.</p>}
+        {query.result === "void" && <p role="status" className="text-sm text-teal-800">Invoice voided.</p>}
 
         {editing ? <InvoiceForm key={invoice.id} invoice={invoice} orgId={orgId} createKey=""
           currency={invoice.currency} defaultDate={invoice.due_on} /> : (
@@ -72,6 +77,9 @@ export default async function InvoiceDetailPage({ params, searchParams }: {
                 <p className="whitespace-pre-wrap text-slate-700">{invoice.notes}</p></div>}
             </section>
             {canEdit && <IssueForm orgId={orgId} invoiceId={invoiceId} />}
+            <InvoicePayments key={query.result ?? invoice.id} orgId={orgId} invoice={invoice}
+              today={workspaceDay(workspace.timezone)} canWrite={workspace.role !== "viewer"}
+              createKey={crypto.randomUUID()} />
           </>
         )}
       </div>

@@ -17,6 +17,10 @@ export type Invoice = {
 
 export type InvoiceDetail = Invoice & {
   notes: string | null;
+  payments: {
+    id: string; transaction_id: string; paid_on: string; amount: string;
+    reference: string | null; status: "posted" | "void";
+  }[];
   items: {
     id: string; position: number; description: string; quantity: string; unit_price: string; line_total: string;
   }[];

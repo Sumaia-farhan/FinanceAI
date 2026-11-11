@@ -58,3 +58,33 @@ export async function issueInvoice(
   revalidatePath(`/dashboard/${scope}/invoices`);
   redirect(`/dashboard/${scope}/invoices/${id}?result=issued`);
 }
+
+
+export async function changeInvoicePayment(
+  orgId: string, invoiceId: string, paymentId: string | null, operation: "pay" | "void-payment" | "void",
+  key: string, _previous: FormState, form: FormData,
+): Promise<FormState> {
+  const scope = encodeURIComponent(orgId);
+  const id = encodeURIComponent(invoiceId);
+  const route = `/organizations/${scope}/invoices/${id}`;
+  if (operation === "void-payment" && !paymentId) return { error: "Choose a payment to void." };
+  const path = operation === "pay" ? `${route}/payments`
+    : operation === "void-payment" ? `${route}/payments/${encodeURIComponent(paymentId ?? "")}/void`
+    : `${route}/void`;
+
+  try {
+    await financeApi(path, {
+      method: "POST",
+      idempotencyKey: operation === "pay" ? key : undefined,
+      body: operation === "pay" ? {
+        amount: String(form.get("amount") ?? ""), paid_on: String(form.get("paid_on") ?? ""),
+        reference: String(form.get("reference") ?? "").trim() || null,
+      } : { reason: String(form.get("reason") ?? "") },
+    });
+  } catch (error) {
+    if (error instanceof FinanceApiError) return { error: error.message };
+    throw error;
+  }
+  revalidatePath(`/dashboard/${scope}`);
+  redirect(`/dashboard/${scope}/invoices/${id}?result=${operation}`);
+}

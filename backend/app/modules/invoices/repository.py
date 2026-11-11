@@ -1,12 +1,14 @@
 from datetime import date
+from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import and_, delete, func, or_, select, text, update
+from sqlalchemy import Numeric, Uuid, and_, column, delete, func, or_, select, text, update
 from sqlalchemy.orm import Session
 
 from app.modules.invoices.models import Invoice, InvoiceItem
-from app.modules.invoices.schemas import InvoiceFilters, ItemInput
+from app.modules.invoices.schemas import InvoiceFilters, ItemInput, PaymentView
 from app.modules.invoices.calculation import parse_quantity, parse_unit_price
+from app.shared.money import format_amount
 
 
 def reserve_number(database: Session, org_id: UUID) -> int:
@@ -71,7 +73,16 @@ def replace_items(database: Session, org_id: UUID, invoice_id: UUID, items: list
 
 def list_invoices(
     database: Session, org_id: UUID, filters: InvoiceFilters, today: date,
-) -> tuple[list[Invoice], int]:
+) -> tuple[list[tuple[Invoice, Decimal]], int]:
+    paid = text("""
+        SELECT p.invoice_id, sum(p.amount) AS paid
+        FROM finance.invoice_payments p
+        JOIN finance.transactions t ON t.org_id = p.org_id AND t.id = p.transaction_id
+        WHERE p.org_id = :org_id AND t.status = 'posted'
+        GROUP BY p.invoice_id
+    """).bindparams(org_id=org_id).columns(column("invoice_id", Uuid), column("paid", Numeric)).subquery()
+    paid_amount = func.coalesce(paid.c.paid, Decimal("0.00"))
+    joined = Invoice.__table__.outerjoin(paid, paid.c.invoice_id == Invoice.id)
     conditions = [Invoice.org_id == org_id]
     if filters.status is not None:
         conditions.append(Invoice.status == filters.status)
@@ -85,12 +96,22 @@ def list_invoices(
     if filters.to_date is not None:
         conditions.append(Invoice.due_on <= filters.to_date)
     if filters.overdue is not None:
-        overdue = and_(Invoice.status == "issued", Invoice.due_on < today, Invoice.total > 0)
+        overdue = and_(Invoice.status == "issued", Invoice.due_on < today, Invoice.total > paid_amount)
         conditions.append(overdue if filters.overdue else ~overdue)
-    total = database.scalar(select(func.count()).select_from(Invoice).where(*conditions))
+    total = database.scalar(select(func.count()).select_from(joined).where(*conditions))
     statement = (
-        select(Invoice).where(*conditions)
+        select(Invoice, paid_amount).select_from(joined).where(*conditions)
         .order_by(Invoice.created_at.desc(), Invoice.id.desc())
         .offset((filters.page - 1) * filters.limit).limit(filters.limit)
     )
-    return list(database.scalars(statement)), total or 0
+    return [(row, amount) for row, amount in database.execute(statement)], total or 0
+
+def list_payments(database: Session, org_id: UUID, invoice_id: UUID) -> list[PaymentView]:
+    rows = database.execute(text("""
+        SELECT p.id, p.transaction_id, p.paid_on, p.amount, p.reference, t.status
+        FROM finance.invoice_payments p
+        JOIN finance.transactions t ON t.org_id = p.org_id AND t.id = p.transaction_id
+        WHERE p.org_id = :org_id AND p.invoice_id = :invoice_id
+        ORDER BY p.paid_on, p.created_at, p.id
+    """), {"org_id": org_id, "invoice_id": invoice_id}).mappings()
+    return [PaymentView.model_validate({**row, "amount": format_amount(row["amount"])}) for row in rows]

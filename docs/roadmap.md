@@ -1,5 +1,15 @@
 # FinanceAI development roadmap
 
+## Remaining delivery batches
+
+| Batch | Days | Sequence |
+| --- | --- | --- |
+| 1 | 7-9 | Invoice payments and voids, private receipts and jobs, reports and CSV. |
+| 2 | 10-12 | Invitations and auditing, OpenRouter foundation, financial assistant. |
+| 3 | 13-15 | Expense analysis and budget advice, receipt extraction and report narratives, release verification. |
+
+Complete each day in order and verify its changes on GitHub before starting the next one.
+
 ## Phase 1 / Week 1 / Days 1-5: Foundation and financial core
 
 | Day | Work and acceptance |
