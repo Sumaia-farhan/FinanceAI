@@ -13,5 +13,7 @@ class Settings(BaseSettings):
     supabase_publishable_key: str = ""
     supabase_jwt_issuer: str = ""
     supabase_jwt_audience: str = "authenticated"
+    supabase_secret_key: str = ""
+    receipt_bucket: str = "receipts"
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")

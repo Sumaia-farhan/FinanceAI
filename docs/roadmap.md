@@ -26,7 +26,7 @@ Complete each day in order and verify its changes on GitHub before starting the 
 | --- | --- |
 | 6 | Invoice list and editor, exact line calculations, tenant-scoped API and guarded draft-to-issued workflow implemented. PostgreSQL CI exercises the workflow and freezing. |
 | 7 | Add partial/full payments and voids. Record linked income atomically and test concurrency. |
-| 8 | Add private receipt upload, listing and preview, plus a PostgreSQL jobs table, worker and retries. |
+| 8 | Private receipt upload, listing and preview, with PostgreSQL job leasing, a preparation worker and retries. Hosted bucket and worker acceptance remain pending. |
 | 9 | Add report snapshots, deterministic CSV and metrics UI. Refine budgets and invoices. |
 | 10 | Add invitation links, role guards and audit events. Run cross-tenant tests and demo the core finance app. |
 

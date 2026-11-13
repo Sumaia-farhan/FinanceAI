@@ -28,6 +28,7 @@ def render_migrations() -> None:
     render_budget_checks()
     print(Path(__file__).with_name("invoice_workflow.sql").read_text())
     print(Path(__file__).with_name("payment_workflow.sql").read_text())
+    render_receipt_checks()
     for revision in reversed(revisions):
         revision["downgrade"]()
     print("ROLLBACK;")
@@ -67,6 +68,31 @@ def render_budget_checks() -> None:
     print(Path(__file__).with_name("budget_seed.sql").read_text())
     print(f"CREATE TEMP TABLE budget_usage AS {statement.strip()};")
     print(Path(__file__).with_name("budget_assertions.sql").read_text())
+
+ 
+def render_receipt_checks() -> None:
+    queries = runpy.run_path(str(backend_dir / "app/workers/queries.py"))
+    print(Path(__file__).with_name("receipt_jobs.sql").read_text())
+    print("CREATE TEMP TABLE claimed_job AS WITH acquired AS (" +
+          queries["CLAIM_RECEIPT_JOB"].strip() + ") SELECT * FROM acquired;")
+    print("""
+        DO $ BEGIN
+            IF (SELECT count(*) FROM claimed_job WHERE attempts=1 AND lease_token IS NOT NULL) <> 1 THEN
+                RAISE EXCEPTION 'Queued receipt did not acquire a lease';
+            END IF;
+        END $;
+        UPDATE finance.jobs SET lease_until=now()-interval '1 second', attempts=3
+          WHERE kind='receipt_prepare';
+    """)
+    print(queries["EXPIRE_RECEIPT_JOBS"].strip() + ";")
+    print("""
+        DO $ BEGIN
+            IF NOT EXISTS (SELECT 1 FROM finance.receipts WHERE status='failed' AND failure_code='lease_expired') THEN
+                RAISE EXCEPTION 'Exhausted receipt lease did not reach failed state';
+            END IF;
+        END $;
+        RESET ROLE;
+    """)
 
 
 if __name__ == "__main__":

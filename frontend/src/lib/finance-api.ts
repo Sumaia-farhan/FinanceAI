@@ -8,7 +8,7 @@ export class FinanceApiError extends Error {
   }
 }
 
-type ApiOptions = { method: string; body?: object; idempotencyKey?: string };
+type ApiOptions = { method: string; body?: object; form?: FormData; idempotencyKey?: string };
 
 export async function financeResponse(path: string, init?: ApiOptions): Promise<Response> {
   const base = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
@@ -25,7 +25,7 @@ export async function financeResponse(path: string, init?: ApiOptions): Promise<
     response = await fetch(base + path, {
       cache: "no-store",
       method: init?.method,
-      body: init?.body && JSON.stringify(init.body),
+      body: init?.form ?? (init?.body && JSON.stringify(init.body)),
       headers: {
         Authorization: `Bearer ${session.access_token}`,
         ...(init?.body ? { "Content-Type": "application/json" } : {}),
