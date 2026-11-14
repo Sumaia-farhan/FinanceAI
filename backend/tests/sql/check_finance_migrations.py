@@ -76,21 +76,21 @@ def render_receipt_checks() -> None:
     print("CREATE TEMP TABLE claimed_job AS WITH acquired AS (" +
           queries["CLAIM_RECEIPT_JOB"].strip() + ") SELECT * FROM acquired;")
     print("""
-        DO $ BEGIN
+        DO $receipt$ BEGIN
             IF (SELECT count(*) FROM claimed_job WHERE attempts=1 AND lease_token IS NOT NULL) <> 1 THEN
                 RAISE EXCEPTION 'Queued receipt did not acquire a lease';
             END IF;
-        END $;
+        END $receipt$;
         UPDATE finance.jobs SET lease_until=now()-interval '1 second', attempts=3
           WHERE kind='receipt_prepare';
     """)
     print(queries["EXPIRE_RECEIPT_JOBS"].strip() + ";")
     print("""
-        DO $ BEGIN
+        DO $receipt$ BEGIN
             IF NOT EXISTS (SELECT 1 FROM finance.receipts WHERE status='failed' AND failure_code='lease_expired') THEN
                 RAISE EXCEPTION 'Exhausted receipt lease did not reach failed state';
             END IF;
-        END $;
+        END $receipt$;
         RESET ROLE;
     """)
 
