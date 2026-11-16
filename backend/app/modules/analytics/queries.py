@@ -45,6 +45,15 @@ WITH requested AS (
         date_trunc(r.bucket, CAST(r.to_on AS timestamp)),
         CASE r.bucket WHEN 'day' THEN INTERVAL '1 day' ELSE INTERVAL '1 month' END
     ) AS series(start_at)
+), outstanding_invoices AS (
+    SELECT COALESCE(SUM(i.total - COALESCE(p.amount, 0.00)),0.00) AS outstanding
+    FROM requested r
+    JOIN finance.invoices i ON i.org_id=r.org_id AND i.status='issued' AND i.issued_on<=r.to_on
+    LEFT JOIN LATERAL (
+        SELECT sum(p.amount) AS amount FROM finance.invoice_payments p
+        JOIN finance.transactions t ON t.org_id=p.org_id AND t.id=p.transaction_id
+        WHERE p.org_id=i.org_id AND p.invoice_id=i.id AND p.paid_on<=r.to_on AND t.status='posted'
+    ) p ON true
 ), trends AS (
     SELECT jsonb_agg(jsonb_build_object(
         'period_start', p.period_start,
@@ -69,11 +78,12 @@ SELECT w.currency,
        CASE WHEN r.to_on >= w.opening_date
            THEN w.opening_balance + prior.net_cash + t.income - t.expenses
        END AS closing_cash,
-       trends.points AS trends, categories.items AS categories
+       trends.points AS trends, categories.items AS categories, oi.outstanding
 FROM requested AS r
 JOIN workspace AS w ON w.id = r.org_id
 CROSS JOIN period_totals AS t
 CROSS JOIN prior_movements AS prior
+CROSS JOIN outstanding_invoices AS oi
 CROSS JOIN trends
 CROSS JOIN categories
 """

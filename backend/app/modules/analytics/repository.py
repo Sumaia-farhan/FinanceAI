@@ -22,7 +22,7 @@ def read_dashboard(
         "summary": {
             "currency": row["currency"], "from_date": from_date, "to_date": to_date,
             "income": format_amount(row["income"]), "expenses": format_amount(row["expenses"]),
-            "net_cash": format_amount(row["net_cash"]),
+            "net_cash": format_amount(row["net_cash"]), "outstanding": format_amount(row["outstanding"]),
             "closing_cash": (
                 format_amount(row["closing_cash"]) if row["closing_cash"] is not None else None
             ),

@@ -51,7 +51,7 @@ These read endpoints are relative to `/organizations/{orgId}` and require worksp
 
 Pass inclusive ISO dates with `from` and `to` for up to 366 days. When both are omitted, the API uses the first day of the current month through today in the workspace timezone. Monthly buckets only count dates in the selected range. Months with no activity appear as zero. Archived categories remain visible in their historical totals.
 
-All amounts are decimal strings in workspace currency. Net cash flow includes posted movements during the selected period. Closing cash includes the opening balance and posted movements from opening through the end date. Closing cash before the opening date is unavailable. Invoice outstanding balance is unavailable until invoices are implemented.
+All amounts are decimal strings in workspace currency. Net cash flow includes posted movements during the selected period. Closing cash includes the opening balance and posted movements from opening through the end date. Closing cash before the opening date is unavailable. Invoice outstanding reflects issued invoices through the selected end date, minus posted payments through that date.
 
 ## Transaction CSV and monthly budgets
 
@@ -87,3 +87,7 @@ A draft needs a customer name, a due date, and one to 100 lines. A line contains
 These routes are relative to `/organizations/{orgId}`. `GET /receipts` lists the most recent 100 metadata records. Owners and members can upload a JPEG, PNG or WebP up to 5 MB using multipart field `image` on `POST /receipts`. The server decodes and re-encodes the image before storage and enqueues a preparation job. `GET /receipts/{id}/image` checks membership on every request and serves a private, non-cacheable preview. Owners and members may requeue a failed receipt with `POST /receipts/{id}/retry`.
 
 Use a private Supabase bucket and the server-only storage credentials. Start the worker with `python -m app.workers.runner` in the configured backend environment. The worker rechecks membership, verifies the stored image, and uses a lease and bounded retries. Successful preparation puts the receipt in the review state. Model extraction and financial approval are later work.
+
+## Financial report snapshots
+
+Within a workspace, `GET /reports` lists saved snapshots, `POST /reports` creates one, `GET /reports/{id}` reads it, and `GET /reports/{id}/export` downloads the saved metrics and category breakdown as CSV. Generate a report with inclusive `from` and `to` dates and a `kind` of `custom` or `monthly`. Monthly reports cover a full calendar month. Creating a report requires an owner or member. The snapshot comes from the same cash-basis analytics used by the dashboard and remains fixed as ledger records change.

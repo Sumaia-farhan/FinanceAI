@@ -22,6 +22,7 @@ export function FinanceDashboard({
     { label: "Expenses", amount: summary.expenses },
     { label: "Net cash flow", amount: summary.net_cash },
     { label: "Closing cash", amount: summary.closing_cash },
+    { label: "Invoice outstanding", amount: summary.outstanding },
   ];
   const highestExpense = Number(categories[0]?.amount ?? 0);
 
@@ -56,7 +57,7 @@ export function FinanceDashboard({
           )}
         </form>
 
-        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {metrics.map(({ label, amount }) => (
             <div key={label} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5">
               <dt className="text-sm text-slate-600">{label}</dt>

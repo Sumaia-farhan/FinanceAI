@@ -6,6 +6,7 @@ export type AnalyticsSummary = {
   expenses: string;
   net_cash: string;
   closing_cash: string | null;
+  outstanding: string | null;
 };
 
 export type TrendPoint = {
