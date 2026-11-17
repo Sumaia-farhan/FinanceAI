@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export function WorkspaceNav({ base, current }: { base: string; current: "dashboard" | "transactions" | "budgets" | "invoices" | "receipts" | "reports" }) {
+export function WorkspaceNav({ base, current }: { base: string; current: "dashboard" | "transactions" | "budgets" | "invoices" | "receipts" | "reports" | "access" }) {
   const links = [
     { label: "Dashboard", key: "dashboard", href: base },
     { label: "Transactions", key: "transactions", href: `${base}/transactions` },
@@ -8,6 +8,7 @@ export function WorkspaceNav({ base, current }: { base: string; current: "dashbo
     { label: "Invoices", key: "invoices", href: `${base}/invoices` },
     { label: "Receipts", key: "receipts", href: `${base}/receipts` },
     { label: "Reports", key: "reports", href: `${base}/reports` },
+    { label: "Access", key: "access", href: `${base}/access` },
   ];
   return (
     <header className="border-b border-slate-200 bg-white">

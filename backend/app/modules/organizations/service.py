@@ -2,7 +2,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import func
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from app.modules.organizations import repository
@@ -24,6 +24,10 @@ def list_workspaces(database: Session, user_id: UUID) -> list[Workspace]:
     return [workspace_view(organizations[row.org_id], row.role) for row in memberships]
 
 
+def set_audit_actor(database: Session, user_id: UUID) -> None:
+    database.execute(text("SELECT set_config('finance.actor_id',:actor,true)"), {"actor": str(user_id)})
+
+
 def require_membership(
     database: Session, org_id: UUID, user_id: UUID, *, roles: tuple[Role, ...] = (),
 ) -> Membership:
@@ -32,6 +36,7 @@ def require_membership(
         raise HTTPException(404, "Workspace not found.")
     if roles and membership.role not in roles:
         raise HTTPException(403, "Your workspace role does not allow this action.")
+    set_audit_actor(database, user_id)
     return membership
 
 
@@ -44,6 +49,7 @@ def create_workspace(database: Session, user_id: UUID, payload: OrganizationCrea
     fields = payload.model_dump()
     fields["opening_balance"] = Decimal(payload.opening_balance)
     with database.begin():
+        set_audit_actor(database, user_id)
         org = repository.insert_workspace(database, user_id, fields)
         return workspace_view(org, "owner")
 

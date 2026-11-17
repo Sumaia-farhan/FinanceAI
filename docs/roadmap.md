@@ -28,7 +28,7 @@ Complete each day in order and verify its changes on GitHub before starting the 
 | 7 | Add partial/full payments and voids. Record linked income atomically and test concurrency. |
 | 8 | Private receipt upload, listing and preview, with PostgreSQL job leasing, a preparation worker and retries. Hosted bucket and worker acceptance remain pending. |
 | 9 | Saved report snapshots, deterministic CSV and a metrics view, plus outstanding invoices on the dashboard. Verify hosted UI after configuration. |
-| 10 | Add invitation links, role guards and audit events. Run cross-tenant tests and demo the core finance app. |
+| 10 | Invitation links, role changes, last-owner protection and append-only audit history. Hosted acceptance remains pending. |
 
 ## Phase 3 / Week 3 / Days 11-15: OpenRouter, verification and release
 

@@ -8,6 +8,7 @@ from app.modules.auth.router import router as profile_router
 from app.modules.budgets.router import router as budgets_router
 from app.modules.categories.router import router as categories_router
 from app.modules.invoices.router import router as invoices_router
+from app.modules.organizations.access import router as access_router
 from app.modules.organizations.router import router as organizations_router
 from app.modules.receipts.router import router as receipts_router
 from app.modules.reports.router import router as reports_router
@@ -23,6 +24,7 @@ router.include_router(budgets_router)
 router.include_router(invoices_router)
 router.include_router(receipts_router)
 router.include_router(reports_router)
+router.include_router(access_router)
 
 
 class HealthResponse(BaseModel):
