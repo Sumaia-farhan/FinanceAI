@@ -3,6 +3,7 @@ from typing import Literal
 from fastapi import APIRouter
 from pydantic import BaseModel
 
+from app.ai.status import router as ai_status_router
 from app.modules.analytics.router import router as analytics_router
 from app.modules.auth.router import router as profile_router
 from app.modules.budgets.router import router as budgets_router
@@ -25,6 +26,7 @@ router.include_router(invoices_router)
 router.include_router(receipts_router)
 router.include_router(reports_router)
 router.include_router(access_router)
+router.include_router(ai_status_router)
 
 
 class HealthResponse(BaseModel):

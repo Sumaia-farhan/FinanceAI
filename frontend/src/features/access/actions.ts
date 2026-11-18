@@ -53,3 +53,20 @@ export async function joinWorkspace(_state: AccessState, form: FormData): Promis
   }
   redirect(`/dashboard/${workspace.org_id}`);
 }
+
+
+export async function updateAiSettings(orgId: string, _state: AccessState, form: FormData): Promise<AccessState> {
+  const scope = encodeURIComponent(orgId);
+  const limit = String(form.get("limit") ?? "");
+  if (!/^\d{1,4}$/.test(limit) || Number(limit) > 1000) return { error: "Choose a daily limit from 0 to 1000." };
+  try {
+    await financeApi(`/organizations/${scope}`, {
+      method: "PATCH", body: { ai_enabled: form.get("enabled") === "on", ai_daily_limit: Number(limit) },
+    });
+  } catch (error) {
+    if (error instanceof FinanceApiError) return { error: error.message };
+    throw error;
+  }
+  revalidatePath(`/dashboard/${scope}/access`);
+  return { success: "AI settings saved." };
+}

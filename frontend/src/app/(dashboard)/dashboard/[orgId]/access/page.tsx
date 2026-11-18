@@ -1,4 +1,4 @@
-import { InviteForm, MemberForm } from "@/features/access/forms";
+import { AiSettingsForm, InviteForm, MemberForm } from "@/features/access/forms";
 import type { Workspace } from "@/features/onboarding/types";
 import { WorkspaceNav } from "@/features/workspace/nav";
 import { financeApi } from "@/lib/finance-api";
@@ -13,9 +13,10 @@ export default async function AccessPage({ params }: { params: Promise<{ orgId: 
   const scope = `/organizations/${id}`;
   const workspace = await financeApi<Workspace>(scope);
   const owner = workspace.role === "owner";
-  const [members, audit] = owner ? await Promise.all([
+  const [members, audit, ai] = owner ? await Promise.all([
     financeApi<Member[]>(`${scope}/members`), financeApi<Audit[]>(`${scope}/audit`),
-  ]) : [[], []];
+    financeApi<{ enabled: boolean; daily_limit: number; configured: boolean; used: number }>(`${scope}/ai/status`),
+  ]) : [[], [], null];
 
   return <main className="min-h-dvh bg-slate-50 text-slate-900">
     <WorkspaceNav base={base} current="access" />
@@ -34,6 +35,10 @@ export default async function AccessPage({ params }: { params: Promise<{ orgId: 
             </li>
           ))}</ul>
         </section>
+        {ai && <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 className="font-semibold">OpenRouter processing</h2>
+          <AiSettingsForm orgId={orgId} enabled={ai.enabled} limit={ai.daily_limit} configured={ai.configured} used={ai.used} />
+        </section>}
         <section className="rounded-2xl border border-slate-200 bg-white p-5">
           <h2 className="font-semibold">Recent audit events</h2>
           {audit.length ? <ul className="mt-2 divide-y divide-slate-200">{audit.map((event) => (

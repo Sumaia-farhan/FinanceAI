@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useSyncExternalStore } from "react";
-import { inviteMember, joinWorkspace, updateMember, type AccessState } from "./actions";
+import { inviteMember, joinWorkspace, updateAiSettings, updateMember, type AccessState } from "./actions";
 
 const input = "mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm";
 const button = "rounded-lg bg-teal-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50";
@@ -54,5 +54,22 @@ export function JoinForm({ signedIn }: { signedIn: boolean }) {
     <input type="hidden" name="token" value={token} />
     {state.error && <p role="alert" className="text-red-700">{state.error}</p>}
     <button disabled={!token || pending} className={button}>Accept invitation</button>
+  </form>;
+}
+
+
+export function AiSettingsForm({ orgId, enabled, limit, configured, used }: {
+  orgId: string; enabled: boolean; limit: number; configured: boolean; used: number;
+}) {
+  const [state, action, pending] = useActionState(updateAiSettings.bind(null, orgId), {} as AccessState);
+  return <form action={action} className="space-y-3 text-sm">
+    <p>AI requests send the data needed for each task to OpenRouter. Only enable processing after reviewing your workspace's data policy.</p>
+    {!configured && <p>Approved provider credentials still need to be configured.</p>}
+    <label className="flex items-center gap-2"><input type="checkbox" name="enabled" defaultChecked={enabled} /> Enable AI for this workspace</label>
+    <label>Daily request limit<input className={input} type="number" name="limit" min={0} max={1000} required defaultValue={limit} /></label>
+    <p>{used} requests used today.</p>
+    {state.error && <p role="alert" className="text-red-700">{state.error}</p>}
+    {state.success && <p role="status" className="text-teal-800">{state.success}</p>}
+    <button disabled={pending} className={button}>Save AI settings</button>
   </form>;
 }

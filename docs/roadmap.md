@@ -34,7 +34,7 @@ Complete each day in order and verify its changes on GitHub before starting the 
 
 | Day | Work and acceptance |
 | --- | --- |
-| 11 | Add the OpenRouter wrapper, model checks, consent, quotas, usage tracking and provider mocks. |
+| 11 | OpenRouter client, approved routing, model capability checks, opt-in and daily quotas with usage records. Live provider acceptance requires credentials and an approved route. |
 | 12 | Add assistant chat and history, bounded tool calls, verified aggregates and evidence. |
 | 13 | Add expense analysis, category suggestions and the budget advisor. Cover refusals and injected instructions in tests. |
 | 14 | Add vision-based receipt extraction, human review and approval, and report narrative jobs with retries and manual fallbacks. |

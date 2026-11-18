@@ -91,3 +91,9 @@ Use a private Supabase bucket and the server-only storage credentials. Start the
 ## Financial report snapshots
 
 Within a workspace, `GET /reports` lists saved snapshots, `POST /reports` creates one, `GET /reports/{id}` reads it, and `GET /reports/{id}/export` downloads the saved metrics and category breakdown as CSV. Generate a report with inclusive `from` and `to` dates and a `kind` of `custom` or `monthly`. Monthly reports cover a full calendar month. Creating a report requires an owner or member. The snapshot comes from the same cash-basis analytics used by the dashboard and remains fixed as ledger records change.
+
+## Workspace access and AI consent
+
+Owners create a one-time invitation using `POST /organizations/{orgId}/invitations` and can list or modify memberships at `/organizations/{orgId}/members`. A confirmed user accepts through `POST /invitations/accept` using the token for their verified email. `GET /organizations/{orgId}/audit` returns recent redacted events for owners.
+
+`GET /organizations/{orgId}/ai/status` returns workspace opt-in, configured status, usage and quota. Owners manage consent and daily quota in Workspace Access. Set the OpenRouter key and the approved provider slugs on the API server. AI uses explicitly approved routes that support the requested parameters and meet the configured Zero Data Retention policy. Configure and verify the route before submitting real workspace records.

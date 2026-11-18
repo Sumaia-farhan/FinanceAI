@@ -47,7 +47,10 @@ jobs:
       - name: Verify deterministic report CSV
         working-directory: backend
         run: python3 -m unittest discover -s tests -p test_report_csv.py -v
-      - name: Verify PostgreSQL migrations, payments, receipt leases and report snapshots
+      - name: Verify approved AI routing policy
+        working-directory: backend
+        run: python3 -m unittest discover -s tests -p test_ai_routing.py -v
+      - name: Verify PostgreSQL migrations, finance workflows, access and AI quota
         shell: bash
         run: |
           sudo systemctl start postgresql.service

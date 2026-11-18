@@ -31,6 +31,7 @@ def render_migrations() -> None:
     render_receipt_checks()
     print(Path(__file__).with_name("report_snapshot.sql").read_text())
     print(Path(__file__).with_name("access_audit.sql").read_text())
+    print(Path(__file__).with_name("ai_quota.sql").read_text())
     for revision in reversed(revisions):
         revision["downgrade"]()
     print("ROLLBACK;")
