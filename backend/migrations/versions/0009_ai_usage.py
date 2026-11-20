@@ -35,7 +35,7 @@ def upgrade() -> None:
         RETURNS uuid LANGUAGE plpgsql AS $quota$
         DECLARE
             workspace finance.organizations%ROWTYPE;
-            usage_day date;
+            quota_day date;
             run_id uuid;
         BEGIN
             SELECT * INTO workspace FROM finance.organizations WHERE id=v_org FOR UPDATE;
@@ -45,13 +45,13 @@ def upgrade() -> None:
             IF NOT EXISTS (SELECT 1 FROM finance.memberships WHERE org_id=v_org AND user_id=v_user) THEN
                 RAISE SQLSTATE 'P7101' USING MESSAGE='Workspace membership is required.';
             END IF;
-            usage_day := (now() AT TIME ZONE workspace.timezone)::date;
-            IF (SELECT count(*) FROM finance.ai_runs r WHERE r.org_id=v_org AND r.usage_day=usage_day)
+            quota_day := (now() AT TIME ZONE workspace.timezone)::date;
+            IF (SELECT count(*) FROM finance.ai_runs r WHERE r.org_id=v_org AND r.usage_day=quota_day)
               >= workspace.ai_daily_limit THEN
                 RAISE SQLSTATE 'P7102' USING MESSAGE='This workspace has reached its daily AI limit.';
             END IF;
             INSERT INTO finance.ai_runs (org_id,user_id,usage_day,kind,model)
-            VALUES (v_org,v_user,usage_day,v_kind,v_model) RETURNING id INTO run_id;
+            VALUES (v_org,v_user,quota_day,v_kind,v_model) RETURNING id INTO run_id;
             RETURN run_id;
         END;
         $quota$

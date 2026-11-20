@@ -97,3 +97,7 @@ Within a workspace, `GET /reports` lists saved snapshots, `POST /reports` create
 Owners create a one-time invitation using `POST /organizations/{orgId}/invitations` and can list or modify memberships at `/organizations/{orgId}/members`. A confirmed user accepts through `POST /invitations/accept` using the token for their verified email. `GET /organizations/{orgId}/audit` returns recent redacted events for owners.
 
 `GET /organizations/{orgId}/ai/status` returns workspace opt-in, configured status, usage and quota. Owners manage consent and daily quota in Workspace Access. Set the OpenRouter key and the approved provider slugs on the API server. AI uses explicitly approved routes that support the requested parameters and meet the configured Zero Data Retention policy. Configure and verify the route before submitting real workspace records.
+
+## Financial assistant
+
+`POST /organizations/{orgId}/ai/chat` takes a message, optional conversation ID, and optional inclusive date bounds. It returns a private conversation ID, an answer and verified evidence. A maximum tool-step count and call count bound each request. The allowed tools return income, expenses, categories and cash metrics for the server-selected workspace and period. Conversation lists, history and archival are scoped to the signed-in owner of the thread.

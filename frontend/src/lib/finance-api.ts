@@ -8,7 +8,7 @@ export class FinanceApiError extends Error {
   }
 }
 
-type ApiOptions = { method: string; body?: object; form?: FormData; idempotencyKey?: string };
+type ApiOptions = { method: string; body?: object; form?: FormData; idempotencyKey?: string; timeoutMs?: number };
 
 export async function financeResponse(path: string, init?: ApiOptions): Promise<Response> {
   const base = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
@@ -31,7 +31,7 @@ export async function financeResponse(path: string, init?: ApiOptions): Promise<
         ...(init?.body ? { "Content-Type": "application/json" } : {}),
         ...(init?.idempotencyKey ? { "Idempotency-Key": init.idempotencyKey } : {}),
       },
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(init?.timeoutMs ?? 10000),
     });
   } catch {
     throw new FinanceApiError("The FinanceAI API is temporarily unavailable.");

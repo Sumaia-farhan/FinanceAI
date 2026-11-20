@@ -50,6 +50,9 @@ jobs:
       - name: Verify approved AI routing policy
         working-directory: backend
         run: python3 -m unittest discover -s tests -p test_ai_routing.py -v
+      - name: Verify assistant tool boundaries
+        working-directory: backend
+        run: python3 -m unittest discover -s tests -p test_ai_tools.py -v
       - name: Verify PostgreSQL migrations, finance workflows, access and AI quota
         shell: bash
         run: |
