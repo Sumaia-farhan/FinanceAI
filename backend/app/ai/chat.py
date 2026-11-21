@@ -15,6 +15,7 @@ from app.api.responses import Response
 from app.database.session import Database
 from app.modules.analytics.service import read_analytics
 from app.modules.auth.security import CurrentIdentity
+from app.modules.budgets.repository import read_usage
 from app.modules.organizations.service import require_membership
 
 router = APIRouter(prefix="/organizations/{org_id}/ai", tags=["AI"])
@@ -110,7 +111,7 @@ def archive_conversation(
     return EmptyResponse(status_code=204)
 
 
-def _run_chat(provider: OpenRouter, prior: list[ChatMessage], question: str, dataset, deadline: float):
+def _run_chat(provider: OpenRouter, prior: list[ChatMessage], question: str, dataset, budgets, deadline: float):
     model = provider.settings.ai_agent_model
     provider.require_support(model, deadline, parameters=("tools",))
     messages = [{"role": "system", "content": PROMPT}]
@@ -124,6 +125,10 @@ def _run_chat(provider: OpenRouter, prior: list[ChatMessage], question: str, dat
             {"name": c.name[:100], "amount": c.amount} for c in dataset.categories[:15]
         ]},
         "get_cash_summary": {"net_cash": summary.net_cash, "closing_cash": summary.closing_cash},
+        "get_budget_status": {"month": str(summary.to_date.replace(day=1)), "budgets": [
+            {"category": b.category_name[:100], "limit": b.limit_amount, "spent": b.spent,
+             "remaining": b.remaining, "threshold": b.threshold} for b in budgets[:15]
+        ]},
     }
     evidence: dict[str, dict] = {}
     usage = {"prompt_tokens": 0, "completion_tokens": 0}
@@ -182,6 +187,7 @@ def chat(
         else:
             _conversation(database, key)
         dataset = read_analytics(database, org_id, identity.user_id, payload.from_date, payload.to_date)
+        budgets = read_usage(database, org_id, dataset.summary.to_date.replace(day=1))
         run_id = reserve_run(database, org_id, identity.user_id, "chat", provider.settings.ai_agent_model)
 
     try:
@@ -193,7 +199,7 @@ def chat(
             if not allowed:
                 raise HTTPException(403, "AI is disabled for this workspace.")
             prior = _history(database, key, 8)
-        answer, evidence, usage = _run_chat(provider, prior, payload.message, dataset, monotonic()+provider.settings.ai_timeout)
+        answer, evidence, usage = _run_chat(provider, prior, payload.message, dataset, budgets, monotonic()+provider.settings.ai_timeout)
         with database.begin():
             require_membership(database, org_id, identity.user_id)
             _conversation(database, key, lock=True)

@@ -33,3 +33,19 @@ export async function archiveThread(orgId: string, conversationId: string) {
   revalidatePath(`/dashboard/${id}/assistant`);
   redirect(`/dashboard/${id}/assistant`);
 }
+
+
+export type CategorySuggestion = { category_name?: string | null; reason?: string; error?: string };
+
+export async function suggestCategory(
+  orgId: string, _previous: CategorySuggestion, form: FormData,
+): Promise<CategorySuggestion> {
+  try {
+    return await financeApi<CategorySuggestion>(`/organizations/${encodeURIComponent(orgId)}/ai/categorize`, {
+      method: "POST", timeoutMs: 65000, body: { description: String(form.get("description") ?? "") },
+    });
+  } catch (error) {
+    if (error instanceof FinanceApiError) return { error: error.message };
+    throw error;
+  }
+}
