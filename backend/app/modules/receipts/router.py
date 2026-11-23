@@ -1,22 +1,28 @@
-from datetime import datetime
+from datetime import date, datetime
 from hashlib import sha256
 from typing import Annotated
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from fastapi.responses import Response as ImageResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy import text
 
+from app.ai.openrouter import OpenRouter
 from app.api.responses import Response
 from app.database.session import Database
 from app.integrations.storage import PrivateStorage, StorageError
 from app.modules.auth.security import CurrentIdentity
+from app.modules.categories.service import category_for_workspace
+from app.modules.organizations.models import Organization
 from app.modules.organizations.service import require_membership
 from app.modules.receipts.images import MAX_BYTES, sanitize_image
+from app.modules.transactions.repository import create_transaction
+from app.modules.transactions.schemas import Amount
+from app.shared.money import parse_positive_amount
 
 router = APIRouter(prefix="/organizations/{org_id}/receipts", tags=["receipts"])
-FIELDS = "id, mime_type, bytes, status, failure_code, created_at"
+FIELDS = "id, mime_type, bytes, status, failure_code, created_at, extracted_data, transaction_id"
 
 
 class Receipt(BaseModel):
@@ -26,6 +32,8 @@ class Receipt(BaseModel):
     status: str
     failure_code: str | None
     created_at: datetime
+    extracted_data: dict | None
+    transaction_id: UUID | None
 
 
 @router.get("")
@@ -131,3 +139,95 @@ def retry_receipt(org_id: UUID, receipt_id: UUID, identity: CurrentIdentity, dat
             f"WHERE org_id=:org AND id=:id RETURNING {FIELDS}"
         ), fields).mappings().one()
         return Response(data=Receipt.model_validate(queued))
+
+
+class Approval(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    amount: Amount
+    occurred_on: date
+    category_id: UUID
+    merchant: Annotated[str, StringConstraints(strip_whitespace=True,min_length=1,max_length=150)]
+
+
+def _locked_receipt(database: Database, fields: dict):
+    row = database.execute(text(
+        f"SELECT {FIELDS} FROM finance.receipts WHERE org_id=:org AND id=:id FOR UPDATE"
+    ), fields).mappings().first()
+    if row is None:
+        raise HTTPException(404, "Receipt not found.")
+    return row
+
+
+@router.post("/{receipt_id}/extract", status_code=202)
+def extract_receipt(
+    org_id: UUID, receipt_id: UUID, identity: CurrentIdentity, database: Database, request: Request,
+) -> Response[Receipt]:
+    with database.begin():
+        require_membership(database, org_id, identity.user_id, roles=("owner","member"))
+        settings = request.app.state.settings
+        if not database.get_one(Organization, org_id).ai_enabled:
+            raise HTTPException(403, "AI is disabled for this workspace.")
+        if not OpenRouter(settings, request.app.state.auth_client).configured():
+            raise HTTPException(503, "Approved AI processing is unavailable.")
+        fields = {"org": org_id, "id": receipt_id, "actor": identity.user_id}
+        row = _locked_receipt(database, fields)
+        if row["status"] not in ("review","failed"):
+            raise HTTPException(409, "This receipt cannot be extracted in its current state.")
+        database.execute(text(
+            "INSERT INTO finance.jobs (org_id,kind,entity_id,created_by) "
+            "VALUES (:org,'receipt_extract',:id,:actor)"
+        ), fields)
+        updated = database.execute(text(
+            "UPDATE finance.receipts SET status='queued',failure_code=NULL,updated_at=now() "
+            f"WHERE org_id=:org AND id=:id RETURNING {FIELDS}"
+        ), fields).mappings().one()
+        return Response(data=Receipt.model_validate(updated))
+
+
+@router.post("/{receipt_id}/approve")
+def approve_receipt(
+    org_id: UUID, receipt_id: UUID, payload: Approval, identity: CurrentIdentity, database: Database,
+) -> Response[Receipt]:
+    with database.begin():
+        require_membership(database, org_id, identity.user_id, roles=("owner","member"))
+        fields = {"org": org_id, "id": receipt_id, "actor": identity.user_id}
+        row = _locked_receipt(database, fields)
+        if row["status"] == "approved":
+            return Response(data=Receipt.model_validate(row))
+        if row["status"] not in ("review","failed"):
+            raise HTTPException(409, "This receipt cannot be approved in its current state.")
+        organization = database.get_one(Organization, org_id)
+        if payload.occurred_on < organization.opening_date:
+            raise HTTPException(422, "The receipt date cannot precede the workspace opening date.")
+        category = category_for_workspace(database, org_id, payload.category_id, lock=True)
+        if category.type != "expense" or category.archived_at is not None:
+            raise HTTPException(422, "Choose an active expense category.")
+        ledger = create_transaction(database, {
+            "org_id": org_id, "type": "expense", "amount": parse_positive_amount(payload.amount),
+            "currency": organization.currency, "occurred_on": payload.occurred_on,
+            "category_id": category.id, "description": f"Receipt from {payload.merchant}",
+            "merchant": payload.merchant, "source": "receipt", "created_by": identity.user_id,
+        })
+        confirmed = database.execute(text(
+            "UPDATE finance.receipts SET status='approved',transaction_id=:tx,reviewed_by=:actor,"
+            f"reviewed_at=now(),failure_code=NULL,updated_at=now() WHERE org_id=:org AND id=:id RETURNING {FIELDS}"
+        ), {**fields, "tx": ledger.id}).mappings().one()
+        return Response(data=Receipt.model_validate(confirmed))
+
+
+@router.post("/{receipt_id}/reject")
+def reject_receipt(org_id: UUID, receipt_id: UUID, identity: CurrentIdentity, database: Database) -> Response[Receipt]:
+    with database.begin():
+        require_membership(database, org_id, identity.user_id, roles=("owner","member"))
+        fields = {"org": org_id, "id": receipt_id, "actor": identity.user_id}
+        row = _locked_receipt(database, fields)
+        if row["status"] == "rejected":
+            return Response(data=Receipt.model_validate(row))
+        if row["status"] not in ("review","failed"):
+            raise HTTPException(409, "This receipt cannot be rejected in its current state.")
+        rejected = database.execute(text(
+            "UPDATE finance.receipts SET status='rejected',reviewed_by=:actor,reviewed_at=now(),"
+            f"updated_at=now() WHERE org_id=:org AND id=:id RETURNING {FIELDS}"
+        ), fields).mappings().one()
+        return Response(data=Receipt.model_validate(rejected))

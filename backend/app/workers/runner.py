@@ -6,8 +6,10 @@ import httpx
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
+from app.ai.openrouter import OpenRouter
 from app.core.config import Settings
 from app.integrations.storage import PrivateStorage, StorageError
+from app.workers.ai_jobs import run_ai_job
 from app.workers.queries import CLAIM_RECEIPT_JOB, EXPIRE_RECEIPT_JOBS, FINISH_RECEIPT_JOB
 
 logger = logging.getLogger(__name__)
@@ -63,9 +65,12 @@ def main() -> None:
     try:
         with httpx.Client(timeout=10.0) as client:
             storage = PrivateStorage(settings, client)
+            provider = OpenRouter(settings, client)
             while True:
                 try:
-                    if not run_once(sessions, storage):
+                    prepared = run_once(sessions, storage)
+                    ai_processed = run_ai_job(sessions, storage, provider)
+                    if not prepared and not ai_processed:
                         sleep(2)
                 except Exception:
                     logger.exception("Receipt worker encountered an unexpected error.")

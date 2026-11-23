@@ -1,18 +1,23 @@
 import Image from "next/image";
 import { WorkspaceNav } from "@/features/workspace/nav";
 import type { Workspace } from "@/features/onboarding/types";
+import type { Category } from "@/features/workspace/categories";
+import { ReceiptReview } from "@/features/receipts/review";
 import { ReceiptForm } from "@/features/receipts/forms";
 import { financeApi } from "@/lib/finance-api";
 
-type Receipt = { id: string; created_at: string; bytes: number; status: string };
+type Receipt = { id: string; created_at: string; bytes: number; status: string; failure_code: string | null;
+  extracted_data: { merchant?: string; date?: string; total?: string; currency?: string } | null };
 
 export default async function ReceiptsPage({ params }: { params: Promise<{ orgId: string }> }) {
   const { orgId } = await params;
   const base = `/dashboard/${encodeURIComponent(orgId)}`;
   const scope = `/organizations/${encodeURIComponent(orgId)}`;
-  const [workspace, receipts] = await Promise.all([
+  const [workspace, receipts, categories, ai] = await Promise.all([
     financeApi<Workspace>(scope),
     financeApi<Receipt[]>(`${scope}/receipts`),
+    financeApi<Category[]>(`${scope}/categories?type=expense`),
+    financeApi<{ enabled: boolean; configured: boolean }>(`${scope}/ai/status`),
   ]);
   return (
     <main className="min-h-dvh bg-slate-50 text-slate-900">
@@ -37,6 +42,10 @@ export default async function ReceiptsPage({ params }: { params: Promise<{ orgId
                   <Image unoptimized src={`${base}/receipts/${receipt.id}/image`} alt="Uploaded receipt"
                     width={640} height={720} className="mt-3 h-auto max-h-160 w-full max-w-lg object-contain" />
                 </details>
+                {receipt.failure_code && <p className="text-sm text-slate-600">Automatic processing could not finish. You can review manually.</p>}
+                {workspace.role !== "viewer" && (receipt.status === "review" || receipt.status === "failed") &&
+                  <ReceiptReview key={JSON.stringify(receipt.extracted_data)} orgId={orgId} receiptId={receipt.id}
+                    draft={receipt.extracted_data} categories={categories} aiAvailable={ai.enabled && ai.configured} />}
                 {receipt.status === "failed" && workspace.role !== "viewer" &&
                   <ReceiptForm orgId={orgId} receiptId={receipt.id} />}
               </li>

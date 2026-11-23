@@ -37,7 +37,7 @@ Complete each day in order and verify its changes on GitHub before starting the 
 | 11 | OpenRouter client, approved routing, model capability checks, opt-in and daily quotas with usage records. Live provider acceptance requires credentials and an approved route. |
 | 12 | Private assistant history, bounded read-only tools, verified totals and linked evidence. Live provider acceptance requires configuration. |
 | 13 | Add verified expense and budget evidence to assistant answers, plus suggestions limited to the workspace's active expense categories. |
-| 14 | Add vision-based receipt extraction, human review and approval, and report narrative jobs with retries and manual fallbacks. |
+| 14 | Vision extraction, confirmed receipt approval, narrative jobs and manual fallbacks implemented. Live provider and storage acceptance remain pending. |
 | 15 | Complete end-to-end tests, security review, CI and deployment. Publish a seeded demo and record the walkthrough. |
 
 Protect tenant isolation, precise money arithmetic, receipt confirmation and grounded answers throughout the MVP.
