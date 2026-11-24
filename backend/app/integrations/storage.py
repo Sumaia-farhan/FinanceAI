@@ -44,6 +44,20 @@ class PrivateStorage:
     def download(self, key: str) -> bytes:
         return self._send("GET", "object/authenticated/" + self._path(key)).content
 
+    def preview_url(self, key: str) -> str:
+        response = self._send("POST", "object/sign/" + self._path(key), json={"expiresIn": 60})
+        try:
+            path = response.json()["signedURL"]
+        except (ValueError, KeyError, TypeError) as error:
+            raise StorageError(retryable=False) from error
+        if not isinstance(path, str):
+            raise StorageError(retryable=False)
+        if path.startswith("/object/sign/"):
+            path = "/storage/v1" + path
+        if not path.startswith("/storage/v1/object/sign/"):
+            raise StorageError(retryable=False)
+        return self.settings.supabase_url.rstrip("/") + path
+
     def delete(self, key: str) -> None:
         bucket = quote(self.settings.receipt_bucket, safe="")
         self._send("DELETE", "object/" + bucket, json={"prefixes": [key]})

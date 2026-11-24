@@ -27,3 +27,9 @@ Use **Transactions** to add, browse, edit, void or export workspace records. Use
 ## Day 6
 
 Use **Invoices** to create, review, and issue a draft. Issuing sets the date in the workspace timezone and freezes the saved customer details, due date, and line items. No money is posted to the cash ledger at issuance. The repository workflow checks exact line rounding and the PostgreSQL draft-to-issued rules.
+
+## Delivery batches
+
+Days 7-9 add payments and reversals, private receipts and jobs, and deterministic report snapshots. Days 10-12 add invitations, role controls and audit history, OpenRouter opt-in and quotas, and an assistant with verified evidence. Days 13-15 add budget evidence and expense suggestions, receipt approval and report narratives, and release checks.
+
+See the [roadmap](docs/roadmap.md) for sequencing and the [release guide](docs/release.md) for hosted verification. The repository checks use preinstalled tools. Live deployment, browser acceptance and OpenRouter processing require a configured host.

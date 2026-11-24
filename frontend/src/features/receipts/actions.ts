@@ -5,21 +5,20 @@ import type { FormState } from "@/features/auth/actions";
 import { financeApi, financeResponse, FinanceApiError } from "@/lib/finance-api";
 
 export async function changeReceipt(
-  orgId: string, receiptId: string | null, _previous: FormState, form: FormData,
+  orgId: string, receiptId: string, _previous: FormState,
 ): Promise<FormState> {
   const scope = encodeURIComponent(orgId);
   const prefix = `/organizations/${scope}/receipts`;
   try {
     await financeResponse(
-      receiptId ? `${prefix}/${encodeURIComponent(receiptId)}/retry` : prefix,
-      receiptId ? { method: "POST" } : { method: "POST", form },
+      `${prefix}/${encodeURIComponent(receiptId)}/retry`, { method: "POST" },
     );
   } catch (error) {
     if (error instanceof FinanceApiError) return { error: error.message };
     throw error;
   }
   revalidatePath(`/dashboard/${scope}/receipts`);
-  return { success: receiptId ? "Receipt requeued." : "Receipt submitted." };
+  return { success: "Receipt requeued." };
 }
 
 

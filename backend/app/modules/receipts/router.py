@@ -231,3 +231,24 @@ def reject_receipt(org_id: UUID, receipt_id: UUID, identity: CurrentIdentity, da
             f"updated_at=now() WHERE org_id=:org AND id=:id RETURNING {FIELDS}"
         ), fields).mappings().one()
         return Response(data=Receipt.model_validate(rejected))
+
+
+class PreviewLink(BaseModel):
+    url: str
+
+
+@router.get("/{receipt_id}/preview")
+def signed_preview(
+    org_id: UUID, receipt_id: UUID, identity: CurrentIdentity, database: Database, request: Request,
+) -> Response[PreviewLink]:
+    require_membership(database, org_id, identity.user_id)
+    key = database.execute(text(
+        "SELECT object_key FROM finance.receipts WHERE org_id=:org AND id=:id"
+    ), {"org": org_id, "id": receipt_id}).scalar_one_or_none()
+    if key is None:
+        raise HTTPException(404, "Receipt not found.")
+    try:
+        url = PrivateStorage(request.app.state.settings, request.app.state.auth_client).preview_url(key)
+    except StorageError as error:
+        raise HTTPException(503, "Private receipt storage is unavailable.") from error
+    return Response(data=PreviewLink(url=url))

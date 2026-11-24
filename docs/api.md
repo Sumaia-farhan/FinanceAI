@@ -101,3 +101,11 @@ Owners create a one-time invitation using `POST /organizations/{orgId}/invitatio
 ## Financial assistant
 
 `POST /organizations/{orgId}/ai/chat` takes a message, optional conversation ID, and optional inclusive date bounds. It returns a private conversation ID, an answer and verified evidence. A maximum tool-step count and call count bound each request. The allowed tools return income, expenses, categories and cash metrics for the server-selected workspace and period. Conversation lists, history and archival are scoped to the signed-in owner of the thread.
+
+## Expense suggestions, receipt approval and report narratives
+
+The assistant can include verified budget usage as evidence. `POST /organizations/{orgId}/ai/categorize` suggests an active expense category for a workspace member. Suggestions leave financial records unchanged.
+
+Receipt extraction queues through `POST /organizations/{orgId}/receipts/{id}/extract` using owner consent and the approved vision route. Members verify all fields before approval. `POST .../approve` records one linked expense, and repeated approval returns the same receipt and transaction. `POST .../reject` marks a receipt rejected. `GET .../preview` returns a short-lived signed link after checking membership. Manual review is available when model processing fails.
+
+Members can request optional AI text for a saved report via `POST /organizations/{orgId}/reports/{id}/retry`. The narrative job receives selected metrics. Verified report values and CSV remain available if AI fails.

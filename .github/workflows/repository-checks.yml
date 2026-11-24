@@ -53,7 +53,10 @@ jobs:
       - name: Verify assistant tool boundaries
         working-directory: backend
         run: python3 -m unittest discover -s tests -p test_ai_tools.py -v
-      - name: Verify PostgreSQL migrations, finance workflows, access and AI quota
+      - name: Verify receipt extraction output validation
+        working-directory: backend
+        run: python3 -m unittest discover -s tests -p test_receipt_data.py -v
+      - name: Verify PostgreSQL migrations and seeded release workflows
         shell: bash
         run: |
           sudo systemctl start postgresql.service

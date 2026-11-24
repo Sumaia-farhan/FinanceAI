@@ -1,7 +1,5 @@
 import json
-import re
 from base64 import b64encode
-from datetime import date
 from hashlib import sha256
 from time import monotonic
 
@@ -9,10 +7,10 @@ from fastapi import HTTPException
 from sqlalchemy import text
 
 from app.ai.openrouter import OpenRouter, ProviderError
+from app.ai.receipt_data import receipt_draft
 from app.ai.structured import structured_object
 from app.ai.usage import finish_run, reserve_run
 from app.integrations.storage import PrivateStorage, StorageError
-from app.shared.money import format_amount, parse_positive_amount
 
 CLAIM = """
 WITH ready AS (
@@ -54,21 +52,6 @@ def _source(database, job):
     if data is None:
         raise ProviderError("job_source_unavailable")
     return data
-
-
-def _receipt_draft(value: dict) -> dict:
-    if set(value) != {"merchant","date","currency","total"}:
-        raise ValueError("Unexpected receipt fields.")
-    merchant, day, currency, total = (value[key] for key in ("merchant","date","currency","total"))
-    if merchant is not None and (not isinstance(merchant,str) or not 1<=len(merchant.strip())<=150):
-        raise ValueError("Invalid merchant.")
-    if day is not None and (not isinstance(day,str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}",day)):
-        raise ValueError("Invalid date.")
-    if currency is not None and (not isinstance(currency,str) or not re.fullmatch(r"[A-Z]{3}",currency)):
-        raise ValueError("Invalid currency.")
-    return {"merchant": merchant.strip() if merchant else None,
-            "date": date.fromisoformat(day).isoformat() if day else None, "currency": currency,
-            "total": format_amount(parse_positive_amount(total)) if total is not None else None}
 
 
 def _finish_entity(database, job, result, failure) -> None:
@@ -145,7 +128,7 @@ def run_ai_job(sessions, storage: PrivateStorage, provider: OpenRouter) -> bool:
         usage = completion.usage
         output = structured_object(completion.message.get("content"))
         if vision:
-            result = _receipt_draft(output)
+            result = receipt_draft(output)
         else:
             narrative = output.get("narrative")
             if set(output) != {"narrative"} or not isinstance(narrative,str) or not narrative.strip()                     or len(narrative)>1000 or any(character.isdigit() for character in narrative):
