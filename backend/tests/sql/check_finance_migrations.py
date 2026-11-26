@@ -10,7 +10,7 @@ backend_dir = Path(__file__).resolve().parents[2]
 revision_dir = backend_dir / "migrations" / "versions"
 
 
-def render_migrations() -> None:
+def render_migrations(*, schema_only: bool = False) -> None:
     alembic = ModuleType("alembic")
     alembic.op = SimpleNamespace(execute=lambda sql: print(sql.strip().rstrip(";") + ";"))
     sys.modules["alembic"] = alembic
@@ -23,6 +23,9 @@ def render_migrations() -> None:
     revisions = [runpy.run_path(str(path)) for path in paths]
     for revision in revisions:
         revision["upgrade"]()
+    if schema_only:
+        print("COMMIT;")
+        return
     print(Path(__file__).with_name("finance_integrity.sql").read_text())
     render_dashboard_checks()
     render_budget_checks()
@@ -100,4 +103,4 @@ def render_receipt_checks() -> None:
 
 
 if __name__ == "__main__":
-    render_migrations()
+    render_migrations(schema_only="--schema-only" in sys.argv)

@@ -62,3 +62,10 @@ jobs:
           sudo systemctl start postgresql.service
           python3 backend/tests/sql/check_finance_migrations.py |
             sudo -u postgres psql -X -v ON_ERROR_STOP=1 postgres
+      - name: Verify concurrent invoice payments
+        shell: bash
+        run: |
+          sudo -u postgres createdb financeai_concurrency
+          python3 backend/tests/sql/check_finance_migrations.py --schema-only |
+            sudo -u postgres psql -X -v ON_ERROR_STOP=1 financeai_concurrency
+          sudo -u postgres python3 backend/tests/sql/payment_concurrency.py
