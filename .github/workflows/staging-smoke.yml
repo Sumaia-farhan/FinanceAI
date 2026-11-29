@@ -1,0 +1,56 @@
+name: FinanceAI staging smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_live:
+        description: Run against staging and create a synthetic workspace
+        type: boolean
+        default: false
+      include_ai:
+        description: Include the approved OpenRouter route in the synthetic smoke
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: financeai-staging-smoke
+  cancel-in-progress: false
+
+jobs:
+  readiness:
+    if: github.ref == 'refs/heads/main' && !inputs.run_live
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate the smoke runner without contacting staging
+        run: |
+          python3 -m py_compile backend/scripts/staging_smoke.py
+          python3 backend/scripts/staging_smoke.py --help
+
+  smoke:
+    if: github.ref == 'refs/heads/main' && inputs.run_live
+    environment: staging
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      FINANCEAI_SMOKE_API_URL: ${{ vars.FINANCEAI_SMOKE_API_URL }}
+      FINANCEAI_SMOKE_SUPABASE_URL: ${{ vars.FINANCEAI_SMOKE_SUPABASE_URL }}
+      FINANCEAI_SMOKE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.FINANCEAI_SMOKE_SUPABASE_PUBLISHABLE_KEY }}
+      FINANCEAI_SMOKE_EMAIL: ${{ secrets.FINANCEAI_SMOKE_EMAIL }}
+      FINANCEAI_SMOKE_PASSWORD: ${{ secrets.FINANCEAI_SMOKE_PASSWORD }}
+      INCLUDE_AI: ${{ inputs.include_ai }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify staging and the synthetic financial workflow
+        shell: bash
+        run: |
+          args=(--create-synthetic-workspace)
+          if [[ "$INCLUDE_AI" == "true" ]]; then args+=(--include-ai); fi
+          python3 backend/scripts/staging_smoke.py "${args[@]}"
